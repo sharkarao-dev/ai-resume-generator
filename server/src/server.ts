@@ -1,0 +1,30 @@
+import { createApp } from "./app.js";
+import { connectDatabase, disconnectDatabase } from "./config/db.js";
+import { env } from "./config/env.js";
+
+async function start() {
+  await connectDatabase(env.MONGODB_URI);
+  console.log("Connected to MongoDB");
+
+  const server = createApp().listen(env.PORT, (error) => {
+    if (error) {
+      console.error(`Could not start the server: ${error.message}`);
+      process.exit(1);
+    }
+    console.log(`API running at http://localhost:${env.PORT}/api`);
+  });
+
+  const shutdown = () => {
+    server.close(async () => {
+      await disconnectDatabase();
+      process.exit(0);
+    });
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+start().catch((error: unknown) => {
+  console.error("Could not start the server:", error instanceof Error ? error.message : error);
+  process.exit(1);
+});
