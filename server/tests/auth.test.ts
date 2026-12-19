@@ -1,0 +1,150 @@
+import jwt from "jsonwebtoken";
+import request from "supertest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/app.js";
+import { env } from "../src/config/env.js";
+import { User } from "../src/models/user.model.js";
+import { useTestDatabase } from "./setup-db.js";
+
+const newUser = { name: "Demo Student", email: "demo@example.com", password: "password123" };
+
+describe("authentication", () => {
+  useTestDatabase();
+
+  // A fresh app for each test also resets the rate limiter.
+  let app: ReturnType<typeof createApp>;
+  beforeEach(() => {
+    app = createApp();
+  });
+
+  const register = (body: object = newUser) => request(app).post("/api/auth/register").send(body);
+  const login = (body: object) => request(app).post("/api/auth/login").send(body);
+  const me = (token?: string) => {
+    const req = request(app).get("/api/auth/me");
+    return token === undefined ? req : req.set("Authorization", `Bearer ${token}`);
+  };
+
+  describe("FR001 registration", () => {
+    it("creates an account and returns a working token", async () => {
+      const res = await register();
+      expect(res.status).toBe(201);
+      expect(res.body.data.user).toEqual({
+        id: expect.any(String),
+        name: newUser.name,
+        email: newUser.email,
+      });
+      expect((await me(res.body.data.token)).status).toBe(200);
+    });
+
+    it("NFR003: stores a bcrypt hash and never returns it", async () => {
+      const res = await register();
+      const stored = await User.findOne({ email: newUser.email }).select("+passwordHash");
+      expect(stored?.passwordHash).toMatch(/^\$2[aby]\$12\$/);
+      expect(JSON.stringify(res.body)).not.toContain(stored!.passwordHash);
+      expect(JSON.stringify(res.body)).not.toContain(newUser.password);
+    });
+
+    it("rejects an email that is already used, ignoring case and spaces", async () => {
+      await register();
+      const res = await register({ ...newUser, email: "  DEMO@Example.com " });
+      expect(res.status).toBe(409);
+      expect(await User.countDocuments()).toBe(1);
+    });
+
+    it("creates one account when two identical sign-ups arrive together", async () => {
+      const results = await Promise.all([register(), register()]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(await User.countDocuments()).toBe(1);
+    });
+
+    it("NFR009: lists every invalid field", async () => {
+      const res = await register({ name: "A", email: "not-an-email", password: "short" });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        success: false,
+        message: "Validation failed",
+        errors: [
+          "Name must be at least 2 characters",
+          "Email is not valid",
+          "Password must be at least 8 characters",
+        ],
+      });
+      expect(await User.countDocuments()).toBe(0);
+    });
+
+    it("reports missing fields when the body is empty", async () => {
+      const res = await register({});
+      expect(res.status).toBe(400);
+      expect(res.body.errors).toEqual([
+        "Name is required",
+        "Email is required",
+        "Password is required",
+      ]);
+    });
+
+    it.each([
+      [7, 400],
+      [8, 201],
+      [72, 201],
+      [73, 400],
+    ])("handles a %i-character password with status %i", async (length, status) => {
+      expect((await register({ ...newUser, password: "x".repeat(length) })).status).toBe(status);
+    });
+
+    it("does not let someone register as an admin", async () => {
+      await register({ ...newUser, role: "admin" });
+      expect((await User.findOne({ email: newUser.email }))?.role).toBe("user");
+    });
+  });
+
+  describe("FR002 login", () => {
+    beforeEach(async () => {
+      await register();
+    });
+
+    it("logs in with the correct password", async () => {
+      const res = await login({ email: "Demo@Example.com", password: newUser.password });
+      expect(res.status).toBe(200);
+      expect((await me(res.body.data.token)).body.data.user.email).toBe(newUser.email);
+    });
+
+    it("gives the same answer for a wrong password and an unknown email", async () => {
+      const wrongPassword = await login({ email: newUser.email, password: "wrong-password" });
+      const unknownEmail = await login({ email: "nobody@example.com", password: "wrong-password" });
+      expect(wrongPassword.status).toBe(401);
+      expect(unknownEmail.status).toBe(401);
+      expect(unknownEmail.body).toEqual(wrongPassword.body);
+    });
+
+    it("rejects a database query object in place of a password", async () => {
+      const res = await login({ email: newUser.email, password: { $ne: null } });
+      expect(res.status).toBe(400);
+    });
+
+    it("blocks further attempts after 10 failures", async () => {
+      for (let i = 0; i < 10; i++) {
+        expect((await login({ email: newUser.email, password: "wrong" })).status).toBe(401);
+      }
+      const res = await login({ email: newUser.email, password: newUser.password });
+      expect(res.status).toBe(429);
+      expect(res.body.success).toBe(false);
+    });
+  });
+
+  describe("NFR003 protected routes", () => {
+    const tokenFor = (secret: string, options: jwt.SignOptions) =>
+      jwt.sign({}, secret, { subject: "507f1f77bcf86cd799439011", ...options });
+
+    it.each([
+      ["no token", () => undefined],
+      ["a meaningless token", () => "not-a-token"],
+      ["an expired token", () => tokenFor(env.JWT_SECRET, { expiresIn: -1 })],
+      ["a token signed with another secret", () => tokenFor("x".repeat(40), { expiresIn: 60 })],
+      ["a token for a user who does not exist", () => tokenFor(env.JWT_SECRET, { expiresIn: 60 })],
+    ])("rejects %s", async (_label, makeToken) => {
+      const res = await me(makeToken());
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ success: false, message: "Please log in to continue" });
+    });
+  });
+});
