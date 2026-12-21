@@ -20,7 +20,7 @@
 - [ ] Each new test fails when the behaviour it covers is broken (describe how you checked)
 - [ ] Mocks are limited to what cannot be triggered for real, and each one is explained
 - [ ] Ran the suite at least 3 times with no flaky results
-- [ ] `npm run typecheck`, `npm run lint` and `npm test` pass
+- [ ] `npm run check` passes from the repository root
 
 ## Gaps
 
