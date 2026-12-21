@@ -34,6 +34,7 @@ const envSchema = z
     REGISTER_RATE_LIMIT_WINDOW_MINUTES: integer("REGISTER_RATE_LIMIT_WINDOW_MINUTES", 1, 1440),
 
     RESUMES_PER_USER_MAX: integer("RESUMES_PER_USER_MAX", 1, 100),
+    JOB_ANALYSES_PER_USER_MAX: integer("JOB_ANALYSES_PER_USER_MAX", 1, 1000),
 
     AI_PROVIDER: z.enum(["gemini", "demo"], { error: "AI_PROVIDER must be gemini or demo" }),
     // May be left empty when AI_PROVIDER is demo.

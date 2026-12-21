@@ -27,6 +27,7 @@ export default defineConfig({
       REGISTER_RATE_LIMIT_WINDOW_MINUTES: "60",
       // Low, so the limit test needs only a few requests.
       RESUMES_PER_USER_MAX: "3",
+      JOB_ANALYSES_PER_USER_MAX: "3",
       // Tests never call the real AI service.
       AI_PROVIDER: "demo",
       GEMINI_API_KEY: "",

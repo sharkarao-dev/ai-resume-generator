@@ -226,6 +226,44 @@ describe("API documentation", () => {
       expect(refused.status).toBe(422);
       check(refused, "/api/ai/generate-resume", "post");
 
+      const analyzed = await request(app)
+        .post("/api/jobs/analyze")
+        .set(auth)
+        .send({
+          jobDescription:
+            "Junior Frontend Developer\n\nResponsibilities:\n- Build web applications using React " +
+            "and TypeScript\n- Write unit tests with Jest\n\nRequirements:\n- Bachelor's degree " +
+            "in Computer Science\n- Good communication skills",
+        });
+      expect(analyzed.status).toBe(201);
+      check(analyzed, "/api/jobs/analyze", "post");
+      const analysisId = String(analyzed.body.data.analysis.id);
+
+      const notMatched = await request(app).post("/api/jobs/tailor").set(auth).send({ analysisId });
+      expect(notMatched.status).toBe(422);
+      check(notMatched, "/api/jobs/tailor", "post");
+
+      const matched = await request(app)
+        .post("/api/jobs/match")
+        .set(auth)
+        .send({ analysisId, resumeId: id });
+      expect(matched.status).toBe(200);
+      check(matched, "/api/jobs/match", "post");
+
+      const tailored = await request(app).post("/api/jobs/tailor").set(auth).send({ analysisId });
+      expect(tailored.status).toBe(200);
+      check(tailored, "/api/jobs/tailor", "post");
+
+      check(await request(app).get("/api/jobs").set(auth), "/api/jobs", "get");
+      const fetched = await request(app).get(`/api/jobs/${analysisId}`).set(auth);
+      expect(fetched.body.data.analysis.tailoredContent).not.toBeNull();
+      check(fetched, "/api/jobs/{id}", "get");
+      check(
+        await request(app).delete(`/api/jobs/${analysisId}`).set(auth),
+        "/api/jobs/{id}",
+        "delete",
+      );
+
       check(await request(app).get("/api/resumes").set(auth), "/api/resumes", "get");
       check(await request(app).get(`/api/resumes/${id}`).set(auth), "/api/resumes/{id}", "get");
       check(
