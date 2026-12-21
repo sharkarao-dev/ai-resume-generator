@@ -41,3 +41,4 @@ request" page's URL:
 - [ ] No secrets, `.env` files or personal data committed
 - [ ] New packages added with `npm run deps:add` (versions at least 14 days old)
 - [ ] README or docs updated if behaviour or setup changed
+- [ ] API docs (`server/src/docs/openapi.ts`) updated if an endpoint changed
