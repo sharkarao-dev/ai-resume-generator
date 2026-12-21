@@ -180,20 +180,22 @@ describe("resume PDF (FR009)", () => {
   });
 
   it("never ends a page with a heading or an entry title", async () => {
-    const description = Array.from({ length: 8 }, (_, i) => `- Delivered feature ${String(i)}`);
-    const long: PdfResume = {
-      ...resume,
-      experience: Array.from({ length: 30 }, (_, i) => ({
-        jobTitle: `Job ${String(i)}`,
-        company: "Co",
-        description: description.join("\n"),
-      })),
-    };
-    const pages = await pdfPages(await renderResumePdf(long, null));
-    expect(pages.length).toBeGreaterThan(2);
-    for (const page of pages.slice(0, -1)) {
-      const lastLine = page.trim().split("\n").at(-1) ?? "";
-      expect(lastLine).toMatch(/Delivered feature/);
+    // Entries of one title and one line each, after a summary of growing length, so that in
+    // some of these layouts a page would otherwise end between a title and its line.
+    for (let lines = 0; lines < 8; lines++) {
+      const shifted: PdfResume = {
+        personalInfo: { fullName: "A", summary: "Summary line. ".repeat(12 * lines) },
+        experience: Array.from({ length: 70 }, (_, i) => ({
+          jobTitle: `Job ${String(i)}`,
+          company: "Co",
+          description: `Delivered feature ${String(i)}`,
+        })),
+      };
+      const pages = await pdfPages(await renderResumePdf(shifted, null));
+      expect(pages.length).toBeGreaterThan(1);
+      for (const page of pages.slice(0, -1)) {
+        expect(page.trim().split("\n").at(-1)).toMatch(/^Delivered feature \d+$/);
+      }
     }
   });
 });
@@ -202,8 +204,12 @@ describe("pdfmake access rules", () => {
   // Importing the service sets the rules. A document can name images by URL or file path,
   // so these show that a future change putting user text into an image cannot reach out.
   it("refuses to fetch web addresses", async () => {
-    const doc = pdfmake.createPdf({ content: [{ image: "http://127.0.0.1:9/x.png" }] });
-    await expect(doc.getBuffer()).rejects.toThrow(/denied/);
+    // Without the rule, pdfmake would try to download the image (nothing listens on port 9).
+    const doc = pdfmake.createPdf({
+      images: { photo: "http://127.0.0.1:9/x.png" },
+      content: [{ image: "photo" }],
+    });
+    await expect(doc.getBuffer()).rejects.toThrow("Access to URL denied");
   });
 
   it("refuses to read files other than the fonts", async () => {
