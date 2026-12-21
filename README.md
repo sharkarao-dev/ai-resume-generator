@@ -20,9 +20,12 @@ package and the root commands run each package's own scripts.
 docker compose up -d                    # start MongoDB
 npm install
 cp server/.env.example server/.env      # then set JWT_SECRET, as explained in the file
-npm run dev                             # the API
-npm run dev:client                      # the web app, in a second terminal
+npm run dev                             # the API and the web app together
 ```
+
+`npm run dev` starts both servers in one terminal and labels each line `[api]` or `[web]`.
+Ctrl+C stops both, and if one stops on its own the other is stopped too. To run just one,
+use `npm run dev:server` or `npm run dev:client`.
 
 With the example settings, the API runs at <http://localhost:4000/api> (check it at
 `/api/health`) and the web app at <http://localhost:5173>. The web app's development server
