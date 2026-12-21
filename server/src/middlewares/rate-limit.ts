@@ -1,6 +1,7 @@
 import { rateLimit } from "express-rate-limit";
 import { env } from "../config/env.js";
 import { AppError } from "../utils/errors.js";
+import { logSecurityEvent } from "../utils/security-log.js";
 
 function createLimiter(options: { max: number; minutes: number; countSuccesses: boolean }) {
   return rateLimit({
@@ -9,7 +10,8 @@ function createLimiter(options: { max: number; minutes: number; countSuccesses: 
     skipSuccessfulRequests: !options.countSuccesses,
     standardHeaders: true,
     legacyHeaders: false,
-    handler: () => {
+    handler: (req) => {
+      logSecurityEvent("auth.rate_limited", { path: req.originalUrl, ip: req.ip });
       throw new AppError(429, `Too many attempts. Please try again in ${options.minutes} minutes.`);
     },
   });

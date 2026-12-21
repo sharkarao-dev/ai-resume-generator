@@ -1,6 +1,7 @@
 import { User, type UserDocument } from "../models/user.model.js";
 import { ConflictError, UnauthorizedError } from "../utils/errors.js";
 import { hashPassword, verifyPassword } from "../utils/password.js";
+import { logSecurityEvent, maskEmail } from "../utils/security-log.js";
 import { createToken } from "../utils/token.js";
 import type { LoginInput, RegisterInput } from "../validators/auth.validator.js";
 
@@ -35,13 +36,22 @@ export async function register(input: RegisterInput) {
 // Compared against when the email is unknown, so both failures take about the same time.
 const unknownUserHash = hashPassword("no account has this password");
 
-export async function login(input: LoginInput) {
+export interface RequestContext {
+  ip?: string;
+}
+
+export async function login(input: LoginInput, context: RequestContext = {}) {
   const user = await User.findOne({ email: input.email }).select("+passwordHash");
   const passwordMatches = await verifyPassword(
     input.password,
     user?.passwordHash ?? (await unknownUserHash),
   );
   if (!user || !passwordMatches) {
+    logSecurityEvent("auth.login_failed", {
+      email: maskEmail(input.email),
+      reason: user ? "wrong_password" : "unknown_email",
+      ip: context.ip,
+    });
     throw new UnauthorizedError("Incorrect email or password");
   }
   return { user: toPublicUser(user), token: createToken(user.id) };

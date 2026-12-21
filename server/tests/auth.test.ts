@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { createApp } from "../src/app.js";
 import { env } from "../src/config/env.js";
 import { User } from "../src/models/user.model.js";
@@ -13,9 +13,15 @@ describe("authentication", () => {
 
   // A fresh app for each test also resets the rate limiter.
   let app: ReturnType<typeof createApp>;
+  let securityLog: MockInstance<Console["warn"]>;
   beforeEach(() => {
     app = createApp();
+    securityLog = vi.spyOn(console, "warn").mockImplementation(() => {});
   });
+  afterEach(() => vi.restoreAllMocks());
+
+  const loggedEvents = () =>
+    securityLog.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>);
 
   const register = (body: object = newUser) => request(app).post("/api/auth/register").send(body);
   const login = (body: object) => request(app).post("/api/auth/login").send(body);
@@ -99,6 +105,9 @@ describe("authentication", () => {
       expect(res.status).toBe(429);
       expect(res.body.message).toBe("Too many attempts. Please try again in 60 minutes.");
       expect(await User.countDocuments()).toBe(5);
+      expect(loggedEvents()).toEqual([
+        expect.objectContaining({ event: "auth.rate_limited", path: "/api/auth/register" }),
+      ]);
     });
 
     it("does not let someone register as an admin", async () => {
@@ -126,6 +135,30 @@ describe("authentication", () => {
       expect(unknownEmail.body).toEqual(wrongPassword.body);
     });
 
+    it("logs failed logins with a masked email and never the password", async () => {
+      await login({ email: newUser.email, password: "wrong-password" });
+      await login({ email: "nobody@example.com", password: "wrong-password" });
+      expect(loggedEvents()).toEqual([
+        expect.objectContaining({
+          event: "auth.login_failed",
+          email: "de***@example.com",
+          reason: "wrong_password",
+          ip: expect.any(String),
+        }),
+        expect.objectContaining({
+          event: "auth.login_failed",
+          email: "no***@example.com",
+          reason: "unknown_email",
+        }),
+      ]);
+      expect(securityLog.mock.calls.join("")).not.toContain("wrong-password");
+    });
+
+    it("does not log successful logins as failures", async () => {
+      await login({ email: newUser.email, password: newUser.password });
+      expect(securityLog).not.toHaveBeenCalled();
+    });
+
     it("rejects a database query object in place of a password", async () => {
       const res = await login({ email: newUser.email, password: { $ne: null } });
       expect(res.status).toBe(400);
@@ -138,6 +171,10 @@ describe("authentication", () => {
       const res = await login({ email: newUser.email, password: newUser.password });
       expect(res.status).toBe(429);
       expect(res.body.success).toBe(false);
+      expect(loggedEvents().at(-1)).toMatchObject({
+        event: "auth.rate_limited",
+        path: "/api/auth/login",
+      });
     });
   });
 
