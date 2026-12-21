@@ -57,10 +57,7 @@ function PersonalInfoSection({
     setForm({ ...form, personalInfo: { ...info, ...changes } });
   };
   return (
-    <FormSection
-      title="Personal information"
-      description="Your name and email are required. Contact details are never sent to the AI service."
-    >
+    <FormSection title="Personal information" description="Your name and email are required.">
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label="Full name"

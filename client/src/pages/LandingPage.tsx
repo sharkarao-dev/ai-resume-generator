@@ -62,8 +62,8 @@ export function LandingPage() {
         </ul>
       </section>
       <p className="mx-auto max-w-2xl text-center text-xs text-slate-500">
-        Your phone number and email address are never sent to the AI service. The ATS score is an
-        estimate to help you improve, not the result of any company&apos;s real system.
+        The ATS score is an estimate to help you improve, not the result of any company&apos;s real
+        system.
       </p>
     </div>
   );

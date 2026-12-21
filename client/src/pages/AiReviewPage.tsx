@@ -260,8 +260,8 @@ export function AiReviewPage() {
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Write with AI</h1>
         <p className="mt-1 text-sm text-slate-600">
-          {resume.title}. The AI writes only from your profile and never sees your email, phone or
-          links. Review everything before saving: AI can make mistakes.
+          {resume.title}. The AI writes only from your profile. Review everything before saving: AI
+          can make mistakes.
         </p>
       </div>
 
