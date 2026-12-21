@@ -200,6 +200,32 @@ describe("API documentation", () => {
       check(created, "/api/resumes", "post");
       const id = String(created.body.data.resume.id);
 
+      const generated = await request(app)
+        .post("/api/ai/generate-resume")
+        .set(auth)
+        .send({ resumeId: id, targetRole: "Frontend Developer" });
+      expect(generated.status).toBe(200);
+      check(generated, "/api/ai/generate-resume", "post");
+
+      const saved = await request(app)
+        .put(`/api/resumes/${id}/ai-content`)
+        .set(auth)
+        .send({
+          summary: "Summary.",
+          skills: ["React"],
+          experience: [{ index: 0, bullets: ["Did it."] }],
+        });
+      expect(saved.status).toBe(200);
+      check(saved, "/api/resumes/{id}/ai-content", "put");
+
+      const incomplete = await request(app).post("/api/resumes").set(auth).send({ title: "Draft" });
+      const refused = await request(app)
+        .post("/api/ai/generate-resume")
+        .set(auth)
+        .send({ resumeId: String(incomplete.body.data.resume.id) });
+      expect(refused.status).toBe(422);
+      check(refused, "/api/ai/generate-resume", "post");
+
       check(await request(app).get("/api/resumes").set(auth), "/api/resumes", "get");
       check(await request(app).get(`/api/resumes/${id}`).set(auth), "/api/resumes/{id}", "get");
       check(

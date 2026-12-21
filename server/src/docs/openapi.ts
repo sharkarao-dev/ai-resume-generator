@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { aiContentSchema, generateResumeSchema } from "../validators/ai.validator.js";
 import { loginSchema, registerSchema } from "../validators/auth.validator.js";
 import { resumeSchema } from "../validators/resume.validator.js";
 
@@ -79,7 +80,19 @@ const resume = {
     ...resumeRequest.properties,
     aiGeneratedContent: {
       type: ["object", "null"],
-      description: "Written by AI generation (coming in a later version). Clients cannot set it.",
+      description:
+        "Content the user generated, reviewed and saved with PUT /api/resumes/{id}/ai-content. " +
+        "null until then. Bullets and skills that no longer match the profile are dropped " +
+        "when the profile is updated.",
+      properties: {
+        targetRole: { type: "string" },
+        summary: { type: "string" },
+        skills: { type: "array", items: { type: "string" } },
+        experience: { type: "array", items: ref("SavedEntryBullets") },
+        projects: { type: "array", items: ref("SavedEntryBullets") },
+        savedAt: timestamp,
+      },
+      required: ["skills", "experience", "projects"],
     },
     completeness: ref("Completeness"),
     createdAt: timestamp,
@@ -100,6 +113,61 @@ const resume = {
     "createdAt",
     "updatedAt",
   ],
+};
+
+const entryBullets = {
+  type: "object",
+  properties: {
+    index: { type: "integer", description: "Position of the entry in the resume's list" },
+    bullets: { type: "array", items: { type: "string" } },
+  },
+  required: ["index", "bullets"],
+};
+
+const savedEntryBullets = {
+  type: "object",
+  properties: {
+    index: { type: "integer" },
+    label: {
+      type: "string",
+      description: 'The entry it was written for, e.g. "Intern at Tech Co"',
+    },
+    bullets: { type: "array", items: { type: "string" } },
+  },
+  required: ["index", "label", "bullets"],
+};
+
+const generatedContent = {
+  type: "object",
+  description: "Only the sections that were generated are present.",
+  properties: {
+    summary: { type: "string" },
+    skills: {
+      type: "array",
+      items: { type: "string" },
+      description: "The user's own skills, reordered. Never new ones.",
+    },
+    experience: { type: "array", items: ref("EntryBullets") },
+    projects: { type: "array", items: ref("EntryBullets") },
+  },
+};
+
+const generationResult = {
+  type: "object",
+  properties: {
+    content: ref("GeneratedContent"),
+    sections: { type: "array", items: { type: "string" } },
+    targetRole: { type: "string" },
+    provider: { type: "string", enum: ["gemini", "demo"] },
+    model: { type: "string" },
+    warnings: {
+      type: "array",
+      items: { type: "string" },
+      description: "What was removed from the AI answer because it was not in the profile.",
+      example: ["Removed 1 experience bullet point with numbers not found in your profile."],
+    },
+  },
+  required: ["content", "sections", "provider", "model", "warnings"],
 };
 
 const resumeSummary = {
@@ -271,6 +339,12 @@ export function buildOpenApiDocument() {
       { name: "System", description: "Service status" },
       { name: "Auth", description: "Accounts, login and sessions (FR001, FR002, NFR003)" },
       {
+        name: "AI",
+        description:
+          "AI resume writing (FR004, FR005). Generated content is returned for review and saved " +
+          "only when the user saves it. Contact details are never sent to the AI service.",
+      },
+      {
         name: "Resumes",
         description: "Resume profiles (FR003). Users can only reach their own resumes (NFR004).",
       },
@@ -304,6 +378,12 @@ export function buildOpenApiDocument() {
         Resume: resume,
         ResumeSummary: resumeSummary,
         Completeness: completeness,
+        GenerateResumeRequest: jsonSchema(generateResumeSchema),
+        GeneratedContent: generatedContent,
+        GenerationResult: generationResult,
+        EntryBullets: entryBullets,
+        AiContentRequest: jsonSchema(aiContentSchema),
+        SavedEntryBullets: savedEntryBullets,
       },
     },
     paths: {
@@ -493,6 +573,131 @@ export function buildOpenApiDocument() {
             400: invalidResumeId,
             401: unauthorized,
             404: resumeNotFound,
+          },
+        },
+      },
+      "/api/resumes/{id}/ai-content": {
+        parameters: [resumeIdParameter],
+        put: {
+          tags: ["AI"],
+          summary: "Save reviewed AI content (FR005)",
+          operationId: "saveAiContent",
+          description:
+            "Saves generated content after the user has reviewed and edited it (UC003 steps " +
+            "6 and 7), replacing any saved before. Skills must be in the profile and indexes " +
+            "must point at existing entries.",
+          security: bearer,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: ref("AiContentRequest"),
+                example: {
+                  targetRole: "Frontend Developer",
+                  summary: "Final-year BSIT student who builds web apps with React and Node.js.",
+                  skills: ["React", "Node.js", "MongoDB"],
+                  experience: [
+                    { index: 0, bullets: ["Built React components for a booking dashboard."] },
+                  ],
+                  projects: [{ index: 0, bullets: ["Built a resume builder with React."] }],
+                },
+              },
+            },
+          },
+          responses: {
+            200: resumeResponse("AI content saved", "AI content saved"),
+            400: {
+              description: "Invalid ID or body, or a skill or entry that is not in the profile",
+              content: {
+                "application/json": {
+                  schema: ref("ErrorResponse"),
+                  example: {
+                    success: false,
+                    message: "Validation failed",
+                    errors: ['Skill "Kubernetes" is not in your profile. Add it there first.'],
+                  },
+                },
+              },
+            },
+            401: unauthorized,
+            404: resumeNotFound,
+          },
+        },
+      },
+      "/api/ai/generate-resume": {
+        post: {
+          tags: ["AI"],
+          summary: "Generate resume content (FR004)",
+          operationId: "generateResume",
+          description:
+            "Writes a summary, reorders skills and writes bullet points from the resume, " +
+            "optionally for a target role. Nothing is saved: show the result, let the user " +
+            "edit it, then save it with PUT /api/resumes/{id}/ai-content.\n\n" +
+            "The answer is checked before it is returned: skills not in the profile and bullet " +
+            "points with numbers not in the entry are removed, and `warnings` says so.\n\n" +
+            "Limited to AI_RATE_LIMIT_MAX requests per user per window.",
+          security: bearer,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: ref("GenerateResumeRequest"),
+                examples: {
+                  all: {
+                    summary: "Every section, for a role",
+                    value: {
+                      resumeId: "6765f2d4a1b2c3d4e5f60719",
+                      targetRole: "Frontend Developer",
+                    },
+                  },
+                  one: {
+                    summary: "Regenerate the summary only",
+                    value: { resumeId: "6765f2d4a1b2c3d4e5f60719", sections: ["summary"] },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            200: ok(
+              "Content to review",
+              ref("GenerationResult"),
+              "Content generated. Review it, then save it to your resume.",
+            ),
+            400: validationError,
+            401: unauthorized,
+            404: resumeNotFound,
+            422: {
+              description:
+                "The resume is incomplete, has nothing to write bullets for, or the AI service " +
+                "declined the content.",
+              content: {
+                "application/json": {
+                  schema: ref("ErrorResponse"),
+                  example: {
+                    success: false,
+                    message: "Complete your resume before generating content",
+                    errors: ["Missing: Email", "Missing: At least one skill"],
+                  },
+                },
+              },
+            },
+            429: error(
+              "The user reached AI_RATE_LIMIT_MAX requests for this window",
+              "You have used all your AI requests for now. Please try again in 60 minutes.",
+            ),
+            502: error(
+              "The AI service gave an unusable answer. Safe to retry.",
+              "The AI service gave an unusable answer. Please try again.",
+            ),
+            503: error(
+              "The AI service is busy or unavailable. Safe to retry.",
+              "The AI service is busy right now. Please try again in a minute.",
+            ),
+            504: error(
+              "The AI service did not answer within AI_TIMEOUT_MS. Safe to retry.",
+              "The AI service took too long to answer. Please try again.",
+            ),
           },
         },
       },
