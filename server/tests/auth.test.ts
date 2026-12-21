@@ -91,6 +91,16 @@ describe("authentication", () => {
       expect((await register({ ...newUser, password: "x".repeat(length) })).status).toBe(status);
     });
 
+    it("allows 5 sign-ups per hour from one address, counting successful ones", async () => {
+      for (let i = 1; i <= 5; i++) {
+        expect((await register({ ...newUser, email: `user${i}@example.com` })).status).toBe(201);
+      }
+      const res = await register({ ...newUser, email: "user6@example.com" });
+      expect(res.status).toBe(429);
+      expect(res.body.message).toBe("Too many attempts. Please try again in 60 minutes.");
+      expect(await User.countDocuments()).toBe(5);
+    });
+
     it("does not let someone register as an admin", async () => {
       await register({ ...newUser, role: "admin" });
       expect((await User.findOne({ email: newUser.email }))?.role).toBe("user");
