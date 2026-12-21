@@ -37,7 +37,7 @@ forwarding.
 
 ## Web app
 
-The web app covers accounts, the resume builder and AI writing:
+The web app covers accounts, the resume builder, AI writing, job matching and PDF export:
 
 - **Accounts.** Sign up, log in, log out, and log out on all devices. Pages that need an
   account send guests to the login page and back afterwards.
@@ -50,6 +50,16 @@ The web app covers accounts, the resume builder and AI writing:
   target role. Everything can be edited, reordered or regenerated one section at a time
   before it is saved to the resume, and the preview shows the edits. Content made in demo
   mode is labelled as such.
+- **Job matching.** Paste a job description to see the skills, keywords, responsibilities and
+  qualifications it asks for. Match it with any of your resumes for a score out of 100, with
+  the points for each SDD 7.2 factor, the matched and missing keywords, and what to improve.
+  Matched jobs are kept in a list, with their scores, until you delete them.
+- **Tailoring.** After a match, the AI rewrites the resume's summary, skill order and bullet
+  points for the job, with suggestions for the missing keywords. The content opens on the AI
+  writing page, where it is edited and saved like any other AI content; nothing is saved
+  until you save it.
+- **PDF export.** Shows the PDF the server makes and offers the same file for download,
+  either with the saved AI content or with the profile only.
 
 The login token is kept in `sessionStorage`, so it lasts until the browser tab is closed and
 is not shared with other tabs. When the server rejects it, the app clears it and asks the
@@ -135,7 +145,7 @@ such as Urdu, does not show in the PDF.
 | Logging | Failed logins and rate-limited requests are logged as JSON, with emails masked |
 | Headers | Helmet security headers; `Cache-Control: no-store`; CORS allows only the configured frontend address |
 | Proxies | `TRUST_PROXY` sets how many proxies to trust, so clients cannot fake their address to dodge rate limits |
-| Web app | The built page carries a Content Security Policy that allows scripts, styles, images and API calls only from its own site; React escapes all text and no data is inserted as HTML; only `http`/`https` links become clickable, and they open with `noopener noreferrer`; after login, the app returns only to its own pages |
+| Web app | The built page carries a Content Security Policy that allows scripts, styles, images and API calls only from its own site; React escapes all text and no data is inserted as HTML; only `http`/`https` links become clickable, and they open with `noopener noreferrer`; after login, the app returns only to its own pages; frames may show only PDFs the page itself made (`blob:`), and download names keep only letters, digits, dots, dashes and underscores |
 
 Known limitations: logging out of a single device only discards the token in that browser,
 and ending the server side of a session means logging out everywhere (refresh tokens would
