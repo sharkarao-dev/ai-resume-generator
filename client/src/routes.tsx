@@ -4,6 +4,9 @@ import { Layout } from "./components/Layout";
 import { AiReviewPage } from "./pages/AiReviewPage";
 import { LoginPage, NotFoundPage, RegisterPage } from "./pages/AuthPages";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ExportPage } from "./pages/ExportPage";
+import { JobPage } from "./pages/JobPage";
+import { JobsPage, NewJobPage } from "./pages/JobsPage";
 import { LandingPage } from "./pages/LandingPage";
 import { ResumeBuilderPage } from "./pages/ResumeBuilderPage";
 
@@ -59,6 +62,38 @@ export const routes: RouteObject[] = [
         element: (
           <RequireAuth>
             <AiReviewPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/resumes/:id/export",
+        element: (
+          <RequireAuth>
+            <ExportPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/jobs",
+        element: (
+          <RequireAuth>
+            <JobsPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/jobs/new",
+        element: (
+          <RequireAuth>
+            <NewJobPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/jobs/:id",
+        element: (
+          <RequireAuth>
+            <JobPage />
           </RequireAuth>
         ),
       },

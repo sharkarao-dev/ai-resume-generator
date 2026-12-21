@@ -730,13 +730,15 @@ export function ResumeBuilderPage() {
               {saving ? "Saving…" : "Save resume"}
             </Button>
             {id && completeness.isComplete && (
-              <ButtonLink to={`/resumes/${id}/ai`} variant="secondary">
-                Write with AI
-              </ButtonLink>
+              <>
+                <ButtonLink to={`/resumes/${id}/ai`} variant="secondary">
+                  Write with AI
+                </ButtonLink>
+                <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
+                  Export PDF
+                </ButtonLink>
+              </>
             )}
-            <ButtonLink to="/dashboard" variant="ghost" className="ml-auto hidden sm:inline-flex">
-              Back to dashboard
-            </ButtonLink>
           </div>
         </form>
 
