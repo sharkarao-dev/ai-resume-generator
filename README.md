@@ -40,6 +40,10 @@ refuses to start if a setting is missing or invalid, and lists each problem. See
 - **`gemini`** calls Google Gemini's REST API. Set `GEMINI_API_KEY` (create one at
   <https://aistudio.google.com/apikey>) and `GEMINI_MODEL`.
 
+When Gemini is temporarily overloaded (HTTP 500 or 503), the server retries once after
+`AI_RETRY_DELAY_MS`, within the same `AI_TIMEOUT_MS`. It does not retry when the quota is used
+up (429), since retrying would use more of it.
+
 Generated content is returned for review and only saved when the user saves it. Before it is
 returned, the server removes skills that are not in the profile and bullet points with numbers
 that the entry does not contain, and says what it removed.

@@ -691,7 +691,7 @@ export function buildOpenApiDocument() {
               "The AI service gave an unusable answer. Please try again.",
             ),
             503: error(
-              "The AI service is busy or unavailable. Safe to retry.",
+              "The AI service is busy or unavailable, after one automatic retry for temporary errors. Safe to retry.",
               "The AI service is busy right now. Please try again in a minute.",
             ),
             504: error(
