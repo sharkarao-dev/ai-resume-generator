@@ -1,0 +1,148 @@
+// Shapes of the API's requests and answers (see the API docs at /api/docs).
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: "user" | "admin";
+}
+
+export interface Session {
+  user: User;
+  token: string;
+}
+
+export interface Link {
+  label: string;
+  url: string;
+}
+
+export interface PersonalInfo {
+  fullName?: string;
+  headline?: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  summary?: string;
+  links?: Link[];
+}
+
+export interface Education {
+  institution: string;
+  degree: string;
+  fieldOfStudy?: string;
+  startDate?: string;
+  endDate?: string;
+  grade?: string;
+  description?: string;
+}
+
+export interface Experience {
+  jobTitle: string;
+  company: string;
+  location?: string;
+  startDate?: string;
+  endDate?: string;
+  current?: boolean;
+  description?: string;
+}
+
+export interface Project {
+  name: string;
+  role?: string;
+  technologies?: string[];
+  link?: string;
+  description?: string;
+}
+
+export interface Certification {
+  name: string;
+  issuer?: string;
+  date?: string;
+  link?: string;
+}
+
+export const PROFICIENCIES = ["basic", "conversational", "professional", "native"] as const;
+export type Proficiency = (typeof PROFICIENCIES)[number];
+
+export interface Language {
+  name: string;
+  proficiency?: Proficiency;
+}
+
+/** What the builder sends: the whole profile (PUT replaces it). */
+export interface ResumeInput {
+  title: string;
+  personalInfo: PersonalInfo;
+  education: Education[];
+  experience: Experience[];
+  projects: Project[];
+  skills: string[];
+  certifications: Certification[];
+  languages: Language[];
+}
+
+export interface Completeness {
+  isComplete: boolean;
+  missing: string[];
+}
+
+export interface EntryBullets {
+  index: number;
+  bullets: string[];
+}
+
+/** AI content the user saved, with the entry each set of bullets belongs to. */
+export interface SavedAiContent {
+  targetRole?: string;
+  summary?: string;
+  skills: string[];
+  experience: (EntryBullets & { label: string })[];
+  projects: (EntryBullets & { label: string })[];
+  savedAt: string;
+}
+
+export interface Resume extends ResumeInput {
+  id: string;
+  aiGeneratedContent: SavedAiContent | null;
+  completeness: Completeness;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResumeSummary {
+  id: string;
+  title: string;
+  fullName: string | null;
+  completeness: Completeness;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const GENERATED_SECTIONS = ["summary", "skills", "experience", "projects"] as const;
+export type GeneratedSection = (typeof GENERATED_SECTIONS)[number];
+
+export interface GeneratedContent {
+  summary?: string;
+  skills?: string[];
+  experience?: EntryBullets[];
+  projects?: EntryBullets[];
+}
+
+export interface GenerationResult {
+  content: GeneratedContent;
+  sections: GeneratedSection[];
+  targetRole?: string;
+  provider: "gemini" | "demo";
+  model: string;
+  warnings: string[];
+}
+
+/** What PUT /api/resumes/:id/ai-content accepts. */
+export interface AiContentInput {
+  targetRole?: string;
+  summary?: string;
+  skills: string[];
+  experience: EntryBullets[];
+  projects: EntryBullets[];
+}
