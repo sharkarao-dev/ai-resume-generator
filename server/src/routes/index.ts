@@ -7,6 +7,7 @@ import { createAiLimiter } from "../middlewares/rate-limit.js";
 import { createAiRouter } from "./ai.routes.js";
 import { createAuthRouter } from "./auth.routes.js";
 import { createDocsRouter } from "./docs.routes.js";
+import { createJobRouter } from "./job.routes.js";
 import { createResumeRouter } from "./resume.routes.js";
 
 export function createApiRouter() {
@@ -24,6 +25,7 @@ export function createApiRouter() {
   // One allowance per user for every request that calls the AI service.
   const aiLimiter = createAiLimiter();
   router.use("/ai", createAiRouter(aiLimiter));
+  router.use("/jobs", createJobRouter(aiLimiter));
 
   if (env.API_DOCS_ENABLED) {
     router.use("/docs", createDocsRouter());

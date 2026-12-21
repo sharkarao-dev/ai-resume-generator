@@ -31,9 +31,15 @@ export const analyzeJobSchema = z.object({
       "Job description is too short. Paste the full description (at least 100 characters).",
     )
     .max(JOB_LIMITS.descriptionMax, "Job description must be at most 10000 characters")
-    .refine((text) => wordCount(text) >= JOB_LIMITS.descriptionMinWords, {
-      error: "Job description must be written text of at least 20 words",
-    }),
+    // Only once the length is fine, so a short text gets one message.
+    .refine(
+      (text) =>
+        text.length < JOB_LIMITS.descriptionMin ||
+        wordCount(text) >= JOB_LIMITS.descriptionMinWords,
+      {
+        error: "Job description must be written text of at least 20 words",
+      },
+    ),
   jobTitle: z
     .string({ error: "Job title must be text" })
     .trim()
