@@ -36,10 +36,10 @@ describe("authentication", () => {
       expect((await me(res.body.data.token)).status).toBe(200);
     });
 
-    it("NFR003: stores a bcrypt hash and never returns it", async () => {
+    it("NFR003: stores a bcrypt hash at the configured cost and never returns it", async () => {
       const res = await register();
       const stored = await User.findOne({ email: newUser.email }).select("+passwordHash");
-      expect(stored?.passwordHash).toMatch(/^\$2[aby]\$12\$/);
+      expect(stored?.passwordHash).toMatch(new RegExp(`^\\$2[aby]\\$${env.BCRYPT_COST}\\$`));
       expect(JSON.stringify(res.body)).not.toContain(stored!.passwordHash);
       expect(JSON.stringify(res.body)).not.toContain(newUser.password);
     });

@@ -3,7 +3,7 @@ import { connectDatabase, disconnectDatabase } from "./config/db.js";
 import { env } from "./config/env.js";
 
 async function start() {
-  await connectDatabase(env.MONGODB_URI);
+  await connectDatabase(env.MONGODB_URI, env.DB_CONNECT_TIMEOUT_MS);
   console.log("Connected to MongoDB");
 
   const server = createApp().listen(env.PORT, (error) => {
@@ -11,7 +11,7 @@ async function start() {
       console.error(`Could not start the server: ${error.message}`);
       process.exit(1);
     }
-    console.log(`API running at http://localhost:${env.PORT}/api`);
+    console.log(`API listening on port ${env.PORT}`);
   });
 
   const shutdown = () => {

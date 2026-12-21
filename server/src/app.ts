@@ -11,7 +11,7 @@ export function createApp() {
 
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_ORIGIN }));
-  app.use(express.json({ limit: "200kb" }));
+  app.use(express.json({ limit: env.JSON_BODY_LIMIT }));
 
   app.use("/api", createApiRouter());
 

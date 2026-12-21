@@ -7,7 +7,7 @@ export function createToken(userId: string): string {
   return jwt.sign({}, env.JWT_SECRET, {
     algorithm: ALGORITHM,
     subject: userId,
-    expiresIn: Math.round(env.JWT_EXPIRES_IN_HOURS * 3600),
+    expiresIn: env.JWT_EXPIRES_IN_HOURS * 3600,
   });
 }
 
