@@ -27,6 +27,13 @@ export default defineConfig({
       REGISTER_RATE_LIMIT_WINDOW_MINUTES: "60",
       // Low, so the limit test needs only a few requests.
       RESUMES_PER_USER_MAX: "3",
+      // Tests never call the real AI service.
+      AI_PROVIDER: "demo",
+      GEMINI_API_KEY: "",
+      GEMINI_MODEL: "gemini-3.5-flash-lite",
+      AI_TIMEOUT_MS: "1000",
+      AI_RATE_LIMIT_MAX: "5",
+      AI_RATE_LIMIT_WINDOW_MINUTES: "60",
     },
   },
 });

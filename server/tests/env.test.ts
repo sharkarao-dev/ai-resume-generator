@@ -27,6 +27,26 @@ describe("environment configuration", () => {
     );
   });
 
+  it("needs a Gemini key and model only when the provider is gemini", () => {
+    expect(parseEnv({ ...valid, AI_PROVIDER: "demo", GEMINI_API_KEY: "" }).AI_PROVIDER).toBe(
+      "demo",
+    );
+    expect(() =>
+      parseEnv({ ...valid, AI_PROVIDER: "gemini", GEMINI_API_KEY: "", GEMINI_MODEL: "" }),
+    ).toThrow(
+      /GEMINI_API_KEY is required when AI_PROVIDER is gemini[\s\S]*GEMINI_MODEL is required/,
+    );
+    expect(
+      parseEnv({ ...valid, AI_PROVIDER: "gemini", GEMINI_API_KEY: "test-key" }).AI_PROVIDER,
+    ).toBe("gemini");
+  });
+
+  it("never prints a setting's value in its error", () => {
+    expect(() => parseEnv({ ...valid, AI_PROVIDER: "openai", JWT_SECRET: "s3cret" })).toThrow(
+      /^(?![\s\S]*s3cret)/,
+    );
+  });
+
   it("refuses a bcrypt cost too low to be safe", () => {
     expect(() => parseEnv({ ...valid, BCRYPT_COST: "4" })).toThrow(
       "BCRYPT_COST must be at least 10",
