@@ -1,4 +1,5 @@
 import { AiServiceError } from "../integrations/ai/index.js";
+import type { ResumeDocument } from "../models/resume.model.js";
 import { AppError } from "../utils/errors.js";
 import {
   aiAnswerSchema,
@@ -17,12 +18,13 @@ import { runAiTask } from "./ai-task.service.js";
 import { findOwnedResume } from "./resume.service.js";
 
 /**
- * Generates resume content for the user to review (FR004, UC003). Nothing is saved to the
- * resume: the user edits and approves it first, then saves it with saveAiContent.
+ * The sections that can be written for this resume. The resume must be complete (FR003), and
+ * bullet points need entries to write about.
  */
-export async function generateResumeContent(userId: string, input: GenerateResumeInput) {
-  const resume = await findOwnedResume(userId, input.resumeId);
-
+export function sectionsToWrite(
+  resume: ResumeDocument,
+  requested: readonly GeneratedSection[],
+): GeneratedSection[] {
   const completeness = checkCompleteness(resume);
   if (!completeness.isComplete) {
     throw new AppError(
@@ -31,16 +33,25 @@ export async function generateResumeContent(userId: string, input: GenerateResum
       completeness.missing.map((item) => `Missing: ${item}`),
     );
   }
-
-  // Bullet points need entries to write about.
-  const sections = input.sections.filter(
-    (section: GeneratedSection) =>
+  const sections = requested.filter(
+    (section) =>
       (section !== "experience" || resume.experience.length > 0) &&
       (section !== "projects" || resume.projects.length > 0),
   );
   if (sections.length === 0) {
     throw new AppError(422, "Add experience or projects to generate bullet points for them");
   }
+  return sections;
+}
+
+/**
+ * Generates resume content for the user to review (FR004, UC003). Nothing is saved to the
+ * resume: the user edits and approves it first, then saves it with saveAiContent.
+ */
+export async function generateResumeContent(userId: string, input: GenerateResumeInput) {
+  const resume = await findOwnedResume(userId, input.resumeId);
+
+  const sections = sectionsToWrite(resume, input.sections);
 
   return runAiTask(
     userId,
