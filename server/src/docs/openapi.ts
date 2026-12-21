@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { aiContentSchema, generateResumeSchema } from "../validators/ai.validator.js";
 import { loginSchema, registerSchema } from "../validators/auth.validator.js";
+import { analyzeJobSchema, matchJobSchema, tailorJobSchema } from "../validators/job.validator.js";
 import { resumeSchema } from "../validators/resume.validator.js";
 
 /**
@@ -170,6 +171,162 @@ const generationResult = {
   required: ["content", "sections", "provider", "model", "warnings"],
 };
 
+const strings = { type: "array", items: { type: "string" } };
+const nullableTimestamp = { type: ["string", "null"], format: "date-time" };
+
+const jobRequirements = {
+  type: "object",
+  description: "What the job asks for. Every skill and keyword appears in the description.",
+  properties: {
+    skills: { ...strings, example: ["React", "TypeScript", "REST API"] },
+    keywords: { ...strings, example: ["Communication", "Fintech"] },
+    responsibilities: { ...strings, example: ["Integrate REST APIs with the backend team"] },
+    qualifications: { ...strings, example: ["Bachelor's degree in Computer Science"] },
+  },
+  required: ["skills", "keywords", "responsibilities", "qualifications"],
+};
+
+const scoreFeedback = {
+  type: "object",
+  properties: {
+    section: {
+      type: "string",
+      enum: [
+        "skills",
+        "keywords",
+        "relevance",
+        "contact",
+        "summary",
+        "education",
+        "experience",
+        "formatting",
+      ],
+    },
+    status: { type: "string", enum: ["improve", "good"] },
+    message: {
+      type: "string",
+      example: "The job asks for TypeScript, which your resume does not mention.",
+    },
+  },
+  required: ["section", "status", "message"],
+};
+
+const scoreBreakdown = {
+  type: ["object", "null"],
+  description:
+    "Points per factor (SDD 7.2): keywords out of 40, completeness 25, relevance 20, formatting 15.",
+  properties: {
+    keywords: { type: "integer", example: 28 },
+    completeness: { type: "integer", example: 25 },
+    relevance: { type: "integer", example: 12 },
+    formatting: { type: "integer", example: 15 },
+  },
+};
+
+const tailoredFields = {
+  resumeId: { type: "string" },
+  targetRole: { type: "string", description: "The job's title, when known" },
+  sections: strings,
+  content: ref("GeneratedContent"),
+  suggestions: {
+    ...strings,
+    description: "Missing requirements the user may add, only if they are true.",
+    example: [
+      "The job asks for TypeScript. If you have used it, add it to your skills and say where you used it.",
+    ],
+  },
+  warnings: {
+    ...strings,
+    description: "What was removed from the AI answer because the profile does not show it.",
+  },
+  provider: { type: "string", enum: ["gemini", "demo"] },
+  model: { type: "string" },
+  createdAt: timestamp,
+};
+const tailoredRequired = [
+  "resumeId",
+  "sections",
+  "content",
+  "suggestions",
+  "warnings",
+  "provider",
+  "model",
+  "createdAt",
+];
+
+const jobAnalysis = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    jobTitle: { type: ["string", "null"], example: "Junior Frontend Developer" },
+    jobDescription: { type: "string", description: "As the user pasted it" },
+    requirements: ref("JobRequirements"),
+    extractedKeywords: {
+      ...strings,
+      description: "Skills and keywords together: what a resume is matched against.",
+    },
+    analysisProvider: { type: "string", enum: ["gemini", "demo"] },
+    resumeId: {
+      type: ["string", "null"],
+      description: "The resume last matched against this job. null until matched.",
+    },
+    atsScore: {
+      type: ["integer", "null"],
+      description: "Estimated fit out of 100. Not the result of any company's real ATS.",
+      example: 80,
+    },
+    scoreBreakdown,
+    matchedKeywords: strings,
+    missingKeywords: strings,
+    feedback: {
+      type: "array",
+      items: ref("ScoreFeedback"),
+      description: "What to improve first, then what is already good.",
+    },
+    matchedAt: nullableTimestamp,
+    tailoredContent: {
+      type: ["object", "null"],
+      description: "The latest tailoring suggestions (POST /api/jobs/tailor). null until then.",
+      properties: tailoredFields,
+      required: tailoredRequired,
+    },
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  },
+  required: [
+    "id",
+    "jobTitle",
+    "jobDescription",
+    "requirements",
+    "extractedKeywords",
+    "resumeId",
+    "atsScore",
+    "matchedKeywords",
+    "missingKeywords",
+    "feedback",
+  ],
+};
+
+const jobAnalysisSummary = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    jobTitle: { type: ["string", "null"] },
+    keywordCount: { type: "integer" },
+    resumeId: { type: ["string", "null"] },
+    atsScore: { type: ["integer", "null"] },
+    matchedAt: nullableTimestamp,
+    createdAt: timestamp,
+  },
+  required: ["id", "jobTitle", "keywordCount", "resumeId", "atsScore", "matchedAt", "createdAt"],
+};
+
+const tailoringResult = {
+  type: "object",
+  properties: { analysisId: { type: "string" }, ...tailoredFields },
+  required: ["analysisId", ...tailoredRequired],
+};
+
 const resumeSummary = {
   type: "object",
   properties: {
@@ -241,6 +398,47 @@ const invalidResumeId = {
     },
   },
 };
+
+/** Failures of any request that calls the AI service. */
+const aiErrors = {
+  429: error(
+    "The user reached AI_RATE_LIMIT_MAX requests for this window. Resume writing, job " +
+      "analysis and tailoring share one allowance.",
+    "You have used all your AI requests for now. Please try again in 60 minutes.",
+  ),
+  502: error(
+    "The AI service gave an unusable answer. Safe to retry.",
+    "The AI service gave an unusable answer. Please try again.",
+  ),
+  503: error(
+    "The AI service is busy or unavailable, after one automatic retry for temporary errors. Safe to retry.",
+    "The AI service is busy right now. Please try again in a minute.",
+  ),
+  504: error(
+    "The AI service did not answer within AI_TIMEOUT_MS. Safe to retry.",
+    "The AI service took too long to answer. Please try again.",
+  ),
+};
+
+const analysisNotFound = error(
+  "No analysis with this ID belongs to the user. Another user's analysis gets the same answer.",
+  "Job analysis not found",
+);
+
+const analysisIdParameter = {
+  name: "id",
+  in: "path",
+  required: true,
+  description: "The job analysis's ID",
+  schema: { type: "string", pattern: "^[a-fA-F0-9]{24}$" },
+};
+
+const analysisResponse = (description: string, message: string) =>
+  ok(
+    description,
+    { type: "object", properties: { analysis: ref("JobAnalysis") }, required: ["analysis"] },
+    message,
+  );
 
 const resumeIdParameter = {
   name: "id",
@@ -345,6 +543,12 @@ export function buildOpenApiDocument() {
           "only when the user saves it. Contact details are never sent to the AI service.",
       },
       {
+        name: "Jobs",
+        description:
+          "Job matching (FR006 to FR008): analyse a job description, score a resume against it " +
+          "and get tailoring suggestions. Users can only reach their own analyses (NFR004).",
+      },
+      {
         name: "Resumes",
         description: "Resume profiles (FR003). Users can only reach their own resumes (NFR004).",
       },
@@ -384,6 +588,14 @@ export function buildOpenApiDocument() {
         EntryBullets: entryBullets,
         AiContentRequest: jsonSchema(aiContentSchema),
         SavedEntryBullets: savedEntryBullets,
+        AnalyzeJobRequest: jsonSchema(analyzeJobSchema),
+        MatchJobRequest: jsonSchema(matchJobSchema),
+        TailorJobRequest: jsonSchema(tailorJobSchema),
+        JobRequirements: jobRequirements,
+        ScoreFeedback: scoreFeedback,
+        JobAnalysis: jobAnalysis,
+        JobAnalysisSummary: jobAnalysisSummary,
+        TailoringResult: tailoringResult,
       },
     },
     paths: {
@@ -682,22 +894,218 @@ export function buildOpenApiDocument() {
                 },
               },
             },
-            429: error(
-              "The user reached AI_RATE_LIMIT_MAX requests for this window",
-              "You have used all your AI requests for now. Please try again in 60 minutes.",
+            ...aiErrors,
+          },
+        },
+      },
+      "/api/jobs/analyze": {
+        post: {
+          tags: ["Jobs"],
+          summary: "Analyse a job description (FR006)",
+          operationId: "analyzeJob",
+          description:
+            "Finds the skills, keywords, responsibilities and qualifications in a pasted job " +
+            "description, and saves them as a new analysis. Email addresses, links and phone " +
+            "numbers are removed before the AI service sees the text. Anything the AI lists " +
+            "that the description does not contain is dropped, and `warnings` says so.\n\n" +
+            "Each user can keep JOB_ANALYSES_PER_USER_MAX analyses. Counts towards the AI allowance.",
+          security: bearer,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: ref("AnalyzeJobRequest"),
+                example: {
+                  jobTitle: "Junior Frontend Developer",
+                  jobDescription:
+                    "We are hiring a Junior Frontend Developer.\n\nResponsibilities:\n- Build " +
+                    "responsive web applications using React and TypeScript\n- Integrate REST " +
+                    "APIs with the backend team\n\nRequirements:\n- Bachelor's degree in " +
+                    "Computer Science\n- Good communication skills",
+                },
+              },
+            },
+          },
+          responses: {
+            201: ok(
+              "The analysis",
+              {
+                type: "object",
+                properties: {
+                  analysis: ref("JobAnalysis"),
+                  warnings: {
+                    ...strings,
+                    example: [
+                      "Removed 2 items the AI listed that the job description does not contain.",
+                    ],
+                  },
+                },
+                required: ["analysis", "warnings"],
+              },
+              "Job description analyzed",
             ),
-            502: error(
-              "The AI service gave an unusable answer. Safe to retry.",
-              "The AI service gave an unusable answer. Please try again.",
+            400: {
+              description: "The description is missing, too short, too long or not written text.",
+              content: {
+                "application/json": {
+                  schema: ref("ErrorResponse"),
+                  example: {
+                    success: false,
+                    message: "Validation failed",
+                    errors: [
+                      "Job description is too short. Paste the full description (at least 100 characters).",
+                    ],
+                  },
+                },
+              },
+            },
+            401: unauthorized,
+            409: error(
+              "The user already has JOB_ANALYSES_PER_USER_MAX analyses. Checked before calling the AI.",
+              "You can keep at most 50 job analyses. Delete one to analyze another.",
             ),
-            503: error(
-              "The AI service is busy or unavailable, after one automatic retry for temporary errors. Safe to retry.",
-              "The AI service is busy right now. Please try again in a minute.",
+            422: error(
+              "No skills or keywords were found, or the AI service declined the text. Nothing is saved.",
+              "No skills or requirements were found in this job description. Paste the full description and try again.",
             ),
-            504: error(
-              "The AI service did not answer within AI_TIMEOUT_MS. Safe to retry.",
-              "The AI service took too long to answer. Please try again.",
+            ...aiErrors,
+          },
+        },
+      },
+      "/api/jobs/match": {
+        post: {
+          tags: ["Jobs"],
+          summary: "Score a resume against a job (FR007)",
+          operationId: "matchJob",
+          description:
+            "Estimates how well one of the user's resumes fits an analysed job, out of 100, " +
+            "with matched and missing keywords and feedback per section, and saves the result " +
+            "on the analysis. Rule-based (SDD 7.2: keywords 40, completeness 25, relevance 20, " +
+            "formatting 15), so the same resume and job always give the same score. Does not " +
+            "call the AI service. Matching again replaces the previous result.",
+          security: bearer,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: ref("MatchJobRequest"),
+                example: {
+                  analysisId: "6765f2d4a1b2c3d4e5f60720",
+                  resumeId: "6765f2d4a1b2c3d4e5f60719",
+                },
+              },
+            },
+          },
+          responses: {
+            200: analysisResponse("The analysis with its score", "Resume matched with the job"),
+            400: validationError,
+            401: unauthorized,
+            404: error(
+              "The analysis or the resume does not belong to the user.",
+              "Job analysis not found",
             ),
+          },
+        },
+      },
+      "/api/jobs/tailor": {
+        post: {
+          tags: ["Jobs"],
+          summary: "Tailor a resume for a job (FR008)",
+          operationId: "tailorResume",
+          description:
+            "Writes a summary, skill order and bullet points for the matched resume, aimed at " +
+            "the job, plus suggestions for missing requirements. Like resume generation, " +
+            "nothing is saved to the resume: the user edits what they accept and saves it with " +
+            "PUT /api/resumes/{id}/ai-content. The latest suggestions are kept on the analysis.\n\n" +
+            "The AI is told which requirements the resume does not show, and any sentence or " +
+            "bullet point that mentions one is removed. Counts towards the AI allowance.",
+          security: bearer,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: ref("TailorJobRequest"),
+                example: { analysisId: "6765f2d4a1b2c3d4e5f60720" },
+              },
+            },
+          },
+          responses: {
+            200: ok(
+              "Suggestions to review",
+              ref("TailoringResult"),
+              "Suggestions ready. Review them, then save what you accept to your resume.",
+            ),
+            400: validationError,
+            401: unauthorized,
+            404: error(
+              "The analysis does not belong to the user, or the matched resume was deleted.",
+              "Job analysis not found",
+            ),
+            422: {
+              description:
+                "The job has not been matched with a resume yet, the resume is incomplete, or " +
+                "the AI service declined the content.",
+              content: {
+                "application/json": {
+                  schema: ref("ErrorResponse"),
+                  example: {
+                    success: false,
+                    message: "Match this job with one of your resumes first",
+                  },
+                },
+              },
+            },
+            ...aiErrors,
+          },
+        },
+      },
+      "/api/jobs": {
+        get: {
+          tags: ["Jobs"],
+          summary: "List the user's job analyses",
+          operationId: "listAnalyses",
+          description: "Newest first, as summaries for the dashboard.",
+          security: bearer,
+          responses: {
+            200: ok(
+              "The user's analyses",
+              {
+                type: "object",
+                properties: {
+                  analyses: { type: "array", items: ref("JobAnalysisSummary") },
+                },
+                required: ["analyses"],
+              },
+              "Job analyses",
+            ),
+            401: unauthorized,
+          },
+        },
+      },
+      "/api/jobs/{id}": {
+        parameters: [analysisIdParameter],
+        get: {
+          tags: ["Jobs"],
+          summary: "Get one job analysis",
+          operationId: "getAnalysis",
+          security: bearer,
+          responses: {
+            200: analysisResponse("The analysis", "Job analysis"),
+            400: error("The ID is malformed", "Validation failed"),
+            401: unauthorized,
+            404: analysisNotFound,
+          },
+        },
+        delete: {
+          tags: ["Jobs"],
+          summary: "Delete a job analysis",
+          operationId: "deleteAnalysis",
+          security: bearer,
+          responses: {
+            200: ok("Deleted", emptyObject, "Job analysis deleted"),
+            400: error("The ID is malformed", "Validation failed"),
+            401: unauthorized,
+            404: analysisNotFound,
           },
         },
       },
