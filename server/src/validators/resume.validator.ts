@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { objectId } from "./common.validator.js";
 
 /** Limits on resume fields (SRS NFR009, FR005). They keep each resume to a sensible size. */
 export const RESUME_LIMITS = {
@@ -172,3 +173,6 @@ export const resumeSchema = z.object({
 });
 
 export type ResumeInput = z.infer<typeof resumeSchema>;
+
+/** The :id in /api/resumes/:id. */
+export const resumeIdParams = z.object({ id: objectId("Resume ID") });
