@@ -5,7 +5,8 @@ import { defineConfig } from "vitest/config";
 
 /**
  * Adds a Content Security Policy to the built page: scripts, styles, API calls and images may
- * come only from this site, so injected markup could not load or send anything elsewhere.
+ * come only from this site, and frames only from PDFs the page itself made, so injected
+ * markup could not load or send anything elsewhere.
  * Build only, because the dev server's hot reload needs an inline script.
  */
 function contentSecurityPolicy(): Plugin {
@@ -16,6 +17,8 @@ function contentSecurityPolicy(): Plugin {
     "img-src 'self' data:",
     "connect-src 'self'",
     "font-src 'self'",
+    // The PDF preview shows the downloaded file in a frame, from a blob: address.
+    "frame-src blob:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
