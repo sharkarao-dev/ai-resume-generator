@@ -1,7 +1,14 @@
 import { env } from "../config/env.js";
 import { Resume, type ResumeDocument } from "../models/resume.model.js";
-import { ConflictError, NotFoundError } from "../utils/errors.js";
+import { ConflictError, NotFoundError, ValidationError } from "../utils/errors.js";
+import type { AiContentInput } from "../validators/ai.validator.js";
 import type { ResumeInput } from "../validators/resume.validator.js";
+import {
+  aiContentProblems,
+  reconcileAiContent,
+  toStoredAiContent,
+  type StoredAiContent,
+} from "./resume-ai-content.js";
 import { checkCompleteness } from "./resume-completeness.js";
 
 // A resume that does not exist and one that belongs to someone else get the same answer,
@@ -25,7 +32,7 @@ function toResumeSummary(resume: ResumeDocument) {
 }
 
 // Resume IDs are checked by the route (validateParams) before they reach the service.
-async function findOwned(userId: string, resumeId: string) {
+export async function findOwnedResume(userId: string, resumeId: string) {
   const resume = await Resume.findOne({ _id: resumeId, userId });
   if (!resume) throw notFound();
   return resume;
@@ -38,7 +45,7 @@ export async function listResumes(userId: string) {
 }
 
 export async function getResume(userId: string, resumeId: string) {
-  return toResumeResponse(await findOwned(userId, resumeId));
+  return toResumeResponse(await findOwnedResume(userId, resumeId));
 }
 
 export async function createResume(userId: string, input: ResumeInput) {
@@ -54,10 +61,27 @@ export async function createResume(userId: string, input: ResumeInput) {
   return toResumeResponse(resume);
 }
 
-/** Replaces the profile with the input (PUT). AI-generated content is kept. */
+/**
+ * Replaces the profile with the input (PUT). Saved AI content is kept, except for parts
+ * whose entry or skill no longer exists.
+ */
 export async function updateResume(userId: string, resumeId: string, input: ResumeInput) {
-  const resume = await findOwned(userId, resumeId);
+  const resume = await findOwnedResume(userId, resumeId);
   resume.set(input);
+  resume.aiGeneratedContent = reconcileAiContent(
+    resume.aiGeneratedContent as Partial<StoredAiContent> | null,
+    resume,
+  );
+  await resume.save();
+  return toResumeResponse(resume);
+}
+
+/** Saves AI content after the user has reviewed and edited it (FR005, UC003 step 7). */
+export async function saveAiContent(userId: string, resumeId: string, input: AiContentInput) {
+  const resume = await findOwnedResume(userId, resumeId);
+  const problems = aiContentProblems(input, resume);
+  if (problems.length > 0) throw new ValidationError(problems);
+  resume.aiGeneratedContent = toStoredAiContent(input, resume);
   await resume.save();
   return toResumeResponse(resume);
 }
