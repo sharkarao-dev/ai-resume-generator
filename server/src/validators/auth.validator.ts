@@ -10,6 +10,8 @@ const email = z
   .max(254, "Email is too long")
   .pipe(z.email("Email is not valid"));
 
+const passwordWithinLimit = (value: string) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES;
+
 export const registerSchema = z
   .object({
     name: z
@@ -21,7 +23,7 @@ export const registerSchema = z
     password: z
       .string({ error: "Password is required" })
       .min(8, "Password must be at least 8 characters")
-      .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, "Password is too long")
+      .refine(passwordWithinLimit, "Password is too long")
       .refine((value) => !isCommonPassword(value), "This password is too common. Choose another."),
   })
   // Runs once name and email are valid, because it needs both.
@@ -32,7 +34,11 @@ export const registerSchema = z
 
 export const loginSchema = z.object({
   email,
-  password: z.string({ error: "Password is required" }).min(1, "Password is required"),
+  // bcrypt would ignore anything past the limit, so a longer password must not be compared.
+  password: z
+    .string({ error: "Password is required" })
+    .min(1, "Password is required")
+    .refine(passwordWithinLimit, "Password is too long"),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

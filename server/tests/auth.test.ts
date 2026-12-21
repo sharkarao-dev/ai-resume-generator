@@ -171,6 +171,14 @@ describe("authentication", () => {
       expect(securityLog).not.toHaveBeenCalled();
     });
 
+    it("does not accept extra characters after a 72-byte password", async () => {
+      const longUser = { ...newUser, email: "long@example.com", password: "Zq7-".repeat(18) };
+      expect((await register(longUser)).status).toBe(201);
+      const res = await login({ email: longUser.email, password: `${longUser.password}extra` });
+      expect(res.status).toBe(400);
+      expect(res.body.errors).toEqual(["Password is too long"]);
+    });
+
     it("rejects a database query object in place of a password", async () => {
       const res = await login({ email: newUser.email, password: { $ne: null } });
       expect(res.status).toBe(400);
