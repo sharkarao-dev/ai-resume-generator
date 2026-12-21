@@ -1,0 +1,117 @@
+import { screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { createObjectURL, revokeObjectURL } from "./blob-urls";
+import { fail, mockApi, ok, renderApp, resumeId, savedResume, user } from "./helpers";
+
+const loggedIn = { "GET /api/auth/me": ok({ user }) };
+const path = `/resumes/${resumeId}/export`;
+const pdfPath = `GET /api/pdf/resume/${resumeId}`;
+
+const pdf = {
+  body: "%PDF-1.7 test",
+  file: true,
+  headers: {
+    "Content-Type": "application/pdf",
+    "Content-Disposition": "attachment; filename=Frontend-CV.pdf",
+  },
+};
+
+const withAi = savedResume({
+  aiGeneratedContent: {
+    summary: "AI summary",
+    skills: [],
+    experience: [],
+    projects: [],
+    savedAt: "2026-12-21T10:00:00.000Z",
+  },
+});
+
+describe("PDF export (FR009)", () => {
+  it("previews the server's PDF and offers the same file for download", async () => {
+    const calls = mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({ resume: withAi }),
+      [pdfPath]: pdf,
+    });
+    renderApp(path, { loggedIn: true });
+
+    const download = await screen.findByRole("link", { name: "Download PDF" });
+    const preview = screen.getByTitle("PDF preview");
+    expect(download).toHaveAttribute("download", "Frontend-CV.pdf");
+    expect(download.getAttribute("href")).toMatch(/^blob:/);
+    expect(preview).toHaveAttribute("src", download.getAttribute("href"));
+    // One request for both: each counts towards the download limit.
+    expect(calls.filter((call) => call.path.startsWith("/api/pdf"))).toHaveLength(1);
+    expect(calls.find((call) => call.path.startsWith("/api/pdf"))?.url).toBe(
+      `/api/pdf/resume/${resumeId}?content=ai`,
+    );
+  });
+
+  it("makes a profile-only PDF when chosen", async () => {
+    const calls = mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({ resume: withAi }),
+      [pdfPath]: pdf,
+    });
+    const { user: person } = renderApp(path, { loggedIn: true });
+
+    await screen.findByRole("link", { name: "Download PDF" });
+    await person.click(screen.getByRole("radio", { name: /Profile only/ }));
+
+    await waitFor(() => {
+      expect(calls.filter((call) => call.path.startsWith("/api/pdf")).at(-1)?.url).toBe(
+        `/api/pdf/resume/${resumeId}?content=profile`,
+      );
+    });
+    expect(await screen.findByRole("link", { name: "Download PDF" })).toBeInTheDocument();
+    // The first PDF's address is released.
+    expect(revokeObjectURL).toHaveBeenCalled();
+  });
+
+  it("uses the profile when no AI content is saved", async () => {
+    const calls = mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({ resume: savedResume() }),
+      [pdfPath]: pdf,
+    });
+    renderApp(path, { loggedIn: true });
+
+    await screen.findByRole("link", { name: "Download PDF" });
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(calls.find((call) => call.path.startsWith("/api/pdf"))?.url).toBe(
+      `/api/pdf/resume/${resumeId}?content=profile`,
+    );
+  });
+
+  it("asks for a complete resume and does not request a PDF", async () => {
+    const calls = mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({
+        resume: savedResume({ completeness: { isComplete: false, missing: ["Email"] } }),
+      }),
+    });
+    renderApp(path, { loggedIn: true });
+
+    expect(await screen.findByText("Complete your resume before exporting it")).toBeVisible();
+    expect(screen.getByText("Missing: Email")).toBeVisible();
+    expect(calls.some((call) => call.path.startsWith("/api/pdf"))).toBe(false);
+  });
+
+  it("shows why a PDF could not be made", async () => {
+    mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({ resume: withAi }),
+      [pdfPath]: fail(
+        429,
+        "You have downloaded too many PDFs for now. Please try again in 10 minutes.",
+      ),
+    });
+    renderApp(path, { loggedIn: true });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You have downloaded too many PDFs for now.",
+    );
+    expect(screen.queryByRole("link", { name: "Download PDF" })).toBeNull();
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
+});

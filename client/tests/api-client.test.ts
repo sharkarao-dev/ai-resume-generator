@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { api, ApiError, getToken, setSessionExpiredHandler, setToken } from "../src/api/client";
+import {
+  api,
+  ApiError,
+  attachmentName,
+  getToken,
+  setSessionExpiredHandler,
+  setToken,
+} from "../src/api/client";
 import { fail, mockApi, ok } from "./helpers";
 
 describe("API client", () => {
@@ -58,5 +65,18 @@ describe("API client", () => {
     expect(getToken()).toBeNull();
     expect(expired).toHaveBeenCalledOnce();
     setSessionExpiredHandler(undefined);
+  });
+
+  it("offers downloads only under a safe file name", () => {
+    expect(attachmentName("attachment; filename=Frontend-CV.pdf", "resume.pdf")).toBe(
+      "Frontend-CV.pdf",
+    );
+    expect(attachmentName('attachment; filename="My CV.pdf"', "resume.pdf")).toBe("MyCV.pdf");
+    expect(attachmentName("attachment; filename*=UTF-8''..%2F..%2Fevil.pdf", "resume.pdf")).toBe(
+      "evil.pdf",
+    );
+    expect(attachmentName('attachment; filename="<script>.pdf"', "resume.pdf")).toBe("script.pdf");
+    expect(attachmentName(null, "resume.pdf")).toBe("resume.pdf");
+    expect(attachmentName("attachment; filename=...", "resume.pdf")).toBe("resume.pdf");
   });
 });
