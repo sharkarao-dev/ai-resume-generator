@@ -86,3 +86,22 @@ downloads a MongoDB binary.
 | POST | `/api/auth/logout-all` | End every session of the logged-in user | Private |
 
 Private endpoints need the header `Authorization: Bearer <token>`.
+
+## Pull requests
+
+Each piece of work goes on its own branch with small commits, and is merged into `main`
+with **Create a merge commit**, so every commit stays in the history.
+
+New pull requests start with the default template in `.github/pull_request_template.md`.
+GitHub has no menu for the other templates: add `template=<file>` to the "Open a pull
+request" page's address, after `?` (or after `&` if the address already contains `?`).
+
+| Template | Use for | Address ending |
+|---|---|---|
+| Feature | New behaviour | `?template=feature.md` |
+| Bug fix | Something was wrong and is now fixed | `?template=bugfix.md` |
+| Test | Tests only | `?template=test.md` |
+| Documentation | Docs or the report only | `?template=docs.md` |
+| Chore | Tooling, dependencies, config or refactoring | `?template=chore.md` |
+
+For example: `https://github.com/sharkarao-dev/ai-resume-generator/pull/new/<branch>?template=feature.md`
