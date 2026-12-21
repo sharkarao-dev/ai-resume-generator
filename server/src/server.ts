@@ -15,9 +15,14 @@ async function start() {
   });
 
   const shutdown = () => {
-    server.close(async () => {
-      await disconnectDatabase();
-      process.exit(0);
+    server.close(() => {
+      disconnectDatabase().then(
+        () => process.exit(0),
+        (error: unknown) => {
+          console.error("Error while closing the database connection:", error);
+          process.exit(1);
+        },
+      );
     });
   };
   process.once("SIGINT", shutdown);
