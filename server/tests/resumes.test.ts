@@ -329,14 +329,35 @@ describe("resume profiles (FR003, NFR004)", () => {
   });
 
   describe("resume IDs", () => {
+    // "aaaaaaaaaaaa" is 12 characters, which Mongoose's own check would accept.
     it.each(["not-an-id", "123", "aaaaaaaaaaaa", "6765f1c2a1b2c3d4e5f6071z"])(
-      "answers 404 for the malformed ID %s",
+      "rejects the malformed ID %s with 400 before reaching the database",
       async (id) => {
         const { token } = await signUp();
-        expect((await as(token).get(id)).status).toBe(404);
-        expect((await as(token).update(id, { title: "CV" })).status).toBe(404);
-        expect((await as(token).remove(id)).status).toBe(404);
+        const invalid = {
+          success: false,
+          message: "Validation failed",
+          errors: ["Resume ID is not valid"],
+        };
+        for (const res of [
+          await as(token).get(id),
+          await as(token).update(id, { title: "CV" }),
+          await as(token).remove(id),
+        ]) {
+          expect(res.status).toBe(400);
+          expect(res.body).toEqual(invalid);
+        }
       },
     );
+
+    it("checks the ID before the body, so a bad ID is reported even with a bad body", async () => {
+      const { token } = await signUp();
+      const res = await as(token).update("not-an-id", { title: "" });
+      expect(res.body.errors).toEqual(["Resume ID is not valid"]);
+    });
+
+    it("still requires a login before checking the ID", async () => {
+      expect((await request(app).get("/api/resumes/not-an-id")).status).toBe(401);
+    });
   });
 });
