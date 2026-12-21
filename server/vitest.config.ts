@@ -12,6 +12,7 @@ export default defineConfig({
       TRUST_PROXY: "0",
       CLIENT_ORIGIN: "http://localhost:5173",
       JSON_BODY_LIMIT: "200kb",
+      API_DOCS_ENABLED: "true",
       MONGODB_URI: "mongodb://unused-in-tests",
       DB_CONNECT_TIMEOUT_MS: "5000",
       JWT_SECRET: "test-only-secret-that-is-long-enough-to-pass",

@@ -14,6 +14,9 @@ const envSchema = z.object({
   TRUST_PROXY: integer("TRUST_PROXY", 0, 10),
   CLIENT_ORIGIN: z.url("CLIENT_ORIGIN must be a URL such as http://localhost:5173"),
   JSON_BODY_LIMIT: z.string().regex(/^\d+(b|kb|mb)$/, "JSON_BODY_LIMIT must look like 200kb"),
+  API_DOCS_ENABLED: z
+    .enum(["true", "false"], { error: "API_DOCS_ENABLED must be true or false" })
+    .transform((value) => value === "true"),
 
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   DB_CONNECT_TIMEOUT_MS: integer("DB_CONNECT_TIMEOUT_MS", 1000, 60000),
