@@ -5,6 +5,7 @@ import { sendSuccess } from "../utils/response.js";
 import { env } from "../config/env.js";
 import { createAuthRouter } from "./auth.routes.js";
 import { createDocsRouter } from "./docs.routes.js";
+import { createResumeRouter } from "./resume.routes.js";
 
 export function createApiRouter() {
   const router = Router();
@@ -17,6 +18,7 @@ export function createApiRouter() {
   });
 
   router.use("/auth", createAuthRouter());
+  router.use("/resumes", createResumeRouter());
 
   if (env.API_DOCS_ENABLED) {
     router.use("/docs", createDocsRouter());
