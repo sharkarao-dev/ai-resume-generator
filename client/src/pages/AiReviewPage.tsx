@@ -263,6 +263,10 @@ export function AiReviewPage() {
           {resume.title}. The AI writes only from your profile. Review everything before saving: AI
           can make mistakes.
         </p>
+        <p className="mt-1 text-sm text-slate-600">
+          Your headline, summary, education, experience, projects, skills, certifications and target
+          role are sent to Google Gemini; your name and contact details are not.
+        </p>
       </div>
 
       {error !== undefined && <ErrorAlert error={error} />}

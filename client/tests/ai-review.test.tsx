@@ -34,6 +34,11 @@ describe("AI resume writing (FR004, FR005)", () => {
     expect(await screen.findByRole("checkbox", { name: "Summary" })).toBeChecked();
     expect(screen.queryByRole("checkbox", { name: "Project bullet points" })).toBeNull();
 
+    // The page says what is sent to the AI service.
+    expect(
+      screen.getByText(/sent to Google Gemini; your name and contact details are not\./),
+    ).toBeVisible();
+
     await person.type(screen.getByLabelText("Target role (optional)"), "Frontend Developer");
     await person.click(screen.getByRole("button", { name: "Generate" }));
 
