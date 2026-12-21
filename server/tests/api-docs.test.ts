@@ -213,6 +213,10 @@ describe("API documentation", () => {
         "delete",
       );
 
+      const malformed = await request(app).get("/api/resumes/not-an-id").set(auth);
+      expect(malformed.status).toBe(400);
+      check(malformed, "/api/resumes/{id}", "get");
+
       const missing = await request(app).get(`/api/resumes/${id}`).set(auth);
       expect(missing.status).toBe(404);
       check(missing, "/api/resumes/{id}", "get");

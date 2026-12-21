@@ -164,6 +164,16 @@ const resumeNotFound = error(
   "Resume not found",
 );
 
+const invalidResumeId = {
+  description: "The ID is malformed (not 24 hex characters), or the body is invalid.",
+  content: {
+    "application/json": {
+      schema: ref("ErrorResponse"),
+      example: { success: false, message: "Validation failed", errors: ["Resume ID is not valid"] },
+    },
+  },
+};
+
 const resumeIdParameter = {
   name: "id",
   in: "path",
@@ -452,6 +462,7 @@ export function buildOpenApiDocument() {
           security: bearer,
           responses: {
             200: resumeResponse("The full resume profile", "Resume"),
+            400: invalidResumeId,
             401: unauthorized,
             404: resumeNotFound,
           },
@@ -467,7 +478,7 @@ export function buildOpenApiDocument() {
           requestBody: resumeBody,
           responses: {
             200: resumeResponse("Resume updated", "Resume updated"),
-            400: validationError,
+            400: invalidResumeId,
             401: unauthorized,
             404: resumeNotFound,
           },
@@ -479,6 +490,7 @@ export function buildOpenApiDocument() {
           security: bearer,
           responses: {
             200: ok("Resume deleted", emptyObject, "Resume deleted"),
+            400: invalidResumeId,
             401: unauthorized,
             404: resumeNotFound,
           },
