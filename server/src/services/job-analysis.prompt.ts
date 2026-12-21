@@ -31,8 +31,9 @@ export const analysisAnswerSchema = {
   required: ["jobTitle", "skills", "keywords", "responsibilities", "qualifications"],
 };
 
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
-const URL = /\b(?:https?:\/\/|www\.)\S+/gi;
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+// Up to the next space, leaving punctuation that ends the sentence.
+const URL = /\b(?:https?:\/\/|www\.)\S+?(?=[.,;:!?)]*(?:\s|$))/gi;
 // Seven or more digits, possibly split by spaces, dots, dashes or brackets, e.g. +92 300 1234567.
 const PHONE = /\+?\d[\d\s().-]{5,}\d/g;
 

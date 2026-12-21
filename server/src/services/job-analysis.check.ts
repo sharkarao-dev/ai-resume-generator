@@ -69,6 +69,8 @@ export function checkJobAnalysis(
       ? aiTitle
       : null;
 
+  if (aiTitle && !titleFromAnswer) removed += 1;
+
   return {
     jobTitle: jobTitle ?? titleFromAnswer,
     requirements: {

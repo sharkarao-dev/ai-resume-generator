@@ -117,12 +117,21 @@ function hasBullets(resume: ScoredResume, section: "experience" | "projects", in
   );
 }
 
-/** Points for a list of pass/fail checks, each worth the same. */
-function checks(weight: number, results: { ok: boolean; good: Feedback; improve: Feedback }[]) {
-  const passed = results.filter((check) => check.ok).length;
+/**
+ * Points for a list of checks, each worth the same. A check with nothing to look at
+ * (`ok: null`, such as dates when there are no entries) earns nothing and gives no feedback:
+ * the completeness checks already ask for the missing section.
+ */
+function checks(
+  weight: number,
+  results: { ok: boolean | null; good: Feedback; improve: Feedback }[],
+) {
+  const passed = results.filter((check) => check.ok === true).length;
   return {
     points: Math.round((weight * passed) / results.length),
-    feedback: results.map((check) => (check.ok ? check.good : check.improve)),
+    feedback: results.flatMap((check) =>
+      check.ok === null ? [] : [check.ok ? check.good : check.improve],
+    ),
   };
 }
 
@@ -272,9 +281,11 @@ export function scoreResume(resume: ScoredResume, job: ScoredJob) {
     },
     {
       ok:
-        experience.every(
-          (e) => Boolean(e.startDate) && (Boolean(e.endDate) || e.current === true),
-        ) && education.every((e) => Boolean(e.startDate) || Boolean(e.endDate)),
+        experience.length + education.length === 0
+          ? null
+          : experience.every(
+              (e) => Boolean(e.startDate) && (Boolean(e.endDate) || e.current === true),
+            ) && education.every((e) => Boolean(e.startDate) || Boolean(e.endDate)),
       good: fb("formatting", "good", "Your experience and education have dates."),
       improve: fb(
         "formatting",
@@ -285,8 +296,12 @@ export function scoreResume(resume: ScoredResume, job: ScoredJob) {
     },
     {
       ok:
-        experience.every((e, i) => Boolean(e.description) || hasBullets(resume, "experience", i)) &&
-        projects.every((p, i) => Boolean(p.description) || hasBullets(resume, "projects", i)),
+        experience.length + projects.length === 0
+          ? null
+          : experience.every(
+              (e, i) => Boolean(e.description) || hasBullets(resume, "experience", i),
+            ) &&
+            projects.every((p, i) => Boolean(p.description) || hasBullets(resume, "projects", i)),
       good: fb("formatting", "good", "Every job and project is described."),
       improve: fb(
         "formatting",
@@ -306,7 +321,7 @@ export function scoreResume(resume: ScoredResume, job: ScoredJob) {
       ),
     },
     {
-      ok: !UNUSUAL_CHARACTERS.test(resumeText(resume)),
+      ok: resumeText(resume).trim() === "" ? null : !UNUSUAL_CHARACTERS.test(resumeText(resume)),
       good: fb("formatting", "good", "Your resume uses plain text that ATS systems can read."),
       improve: fb(
         "formatting",
