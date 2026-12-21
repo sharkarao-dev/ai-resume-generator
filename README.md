@@ -40,8 +40,9 @@ refuses to start if a setting is missing or invalid, and lists each problem. See
 | Sign-up | Every sign-up counts towards a rate limit, to stop mass account creation |
 | Tokens | Signed JWT with a fixed algorithm, issuer, audience and expiry |
 | Sessions | Every authenticated request checks in the database that the account exists and the token version is current; "log out everywhere" raises the version |
+| Data ownership | Every resume query includes the owner's ID; another user's resume gets the same 404 as a missing one, so IDs reveal nothing (NFR004) |
 | Permissions | Admin-only routes use `authorizeAdmin`, which reads the role from the database and returns 403 to other users |
-| Input | Every field is validated; unknown fields are dropped |
+| Input | Every field is validated, with length and count limits; unknown fields are dropped; links must be `http`/`https`, so they cannot run script |
 | Errors | Internal details are never sent to the client |
 | Logging | Failed logins and rate-limited requests are logged as JSON, with emails masked |
 | Headers | Helmet security headers; `Cache-Control: no-store`; CORS allows only the configured frontend address |
@@ -91,6 +92,11 @@ downloads a MongoDB binary.
 | POST | `/api/auth/login` | Log in and receive a token (FR002) | Public |
 | GET | `/api/auth/me` | Get the logged-in user | Private |
 | POST | `/api/auth/logout-all` | End every session of the logged-in user | Private |
+| GET | `/api/resumes` | List the user's resumes, newest first (FR003) | Private |
+| POST | `/api/resumes` | Create a resume profile; only a title is needed for a draft | Private |
+| GET | `/api/resumes/:id` | Get one of the user's resumes | Private |
+| PUT | `/api/resumes/:id` | Replace one of the user's resume profiles | Private |
+| DELETE | `/api/resumes/:id` | Delete one of the user's resumes | Private |
 
 Private endpoints need the header `Authorization: Bearer <token>`.
 

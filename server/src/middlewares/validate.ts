@@ -15,6 +15,20 @@ export function validateBody(schema: ZodType): RequestHandler {
 }
 
 /**
+ * Checks the route parameters, such as :id. The parameters are left as they are, because
+ * Express sets them again for each route; the check only rejects invalid ones.
+ */
+export function validateParams(schema: ZodType): RequestHandler {
+  return (req, _res, next) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      throw new ValidationError(result.error.issues.map((issue) => issue.message));
+    }
+    next();
+  };
+}
+
+/**
  * A request whose body has passed validateBody. Use it only on routes that run
  * validateBody with the matching schema, which is what makes the type true.
  */

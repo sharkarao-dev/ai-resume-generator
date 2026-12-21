@@ -25,6 +25,8 @@ export default defineConfig({
       LOGIN_RATE_LIMIT_WINDOW_MINUTES: "15",
       REGISTER_RATE_LIMIT_MAX: "5",
       REGISTER_RATE_LIMIT_WINDOW_MINUTES: "60",
+      // Low, so the limit test needs only a few requests.
+      RESUMES_PER_USER_MAX: "3",
     },
   },
 });
