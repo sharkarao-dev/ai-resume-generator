@@ -79,15 +79,35 @@ export function normalizeTerm(term: string): string {
   return canonicalWords(term).join(" ");
 }
 
+/**
+ * A rough word stem for comparing descriptions, so "developer", "development" and "developing"
+ * meet at "develop", and "building" at "build". Only for word overlap (relevance and the
+ * checks on phrases); skills are always matched exactly.
+ */
+export function stem(word: string): string {
+  let current = word;
+  // Repeated, so "engineering" and "engineer" both reach "engine".
+  for (;;) {
+    const suffix = ["ment", "ing", "ers", "er", "ed"].find(
+      (ending) => current.endsWith(ending) && current.length - ending.length >= 4,
+    );
+    if (!suffix) break;
+    current = current.slice(0, -suffix.length);
+  }
+  // "manage" and "manag(er)" meet without the final e.
+  return current.length > 4 && current.endsWith("e") ? current.slice(0, -1) : current;
+}
+
 /** A text prepared for repeated matching. */
 export interface SearchableText {
   readonly padded: string;
+  /** Word stems, for measuring overlap. */
   readonly words: ReadonlySet<string>;
 }
 
 export function searchable(text: string): SearchableText {
   const all = canonicalWords(text);
-  return { padded: ` ${all.join(" ")} `, words: new Set(all) };
+  return { padded: ` ${all.join(" ")} `, words: new Set(all.map(stem)) };
 }
 
 /** Whether the text contains the term as whole words. */
@@ -96,13 +116,13 @@ export function containsTerm(text: SearchableText, term: string): boolean {
   return normalized !== "" && text.padded.includes(` ${normalized} `);
 }
 
-/** Words that carry meaning in a phrase: no stop words, numbers or single letters. */
+/** Stems of the words that carry meaning in a phrase: no stop words, numbers or single letters. */
 export function significantWords(text: string): string[] {
   return [
     ...new Set(
-      canonicalWords(text).filter(
-        (word) => word.length > 2 && !STOP_WORDS.has(word) && !/^\d+$/.test(word),
-      ),
+      canonicalWords(text)
+        .filter((word) => word.length > 2 && !STOP_WORDS.has(word) && !/^\d+$/.test(word))
+        .map(stem),
     ),
   ];
 }

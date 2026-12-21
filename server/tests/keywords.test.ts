@@ -4,6 +4,7 @@ import {
   normalizeTerm,
   searchable,
   significantWords,
+  stem,
   uniqueTerms,
   wordCoverage,
 } from "../src/services/keywords.js";
@@ -53,10 +54,33 @@ describe("keyword matching (SDD 7.3)", () => {
     expect(containsTerm(searchable("Agile teams"), "Agile")).toBe(true);
   });
 
+  it.each([
+    ["developer", "development"],
+    ["developing", "develop"],
+    ["building", "build"],
+    ["testing", "tester"],
+    ["manager", "management"],
+    ["engineer", "engineering"],
+  ])("gives %s and %s the same stem", (a, b) => {
+    expect(stem(a)).toBe(stem(b));
+  });
+
+  it.each(["order", "need", "node", "code", "user", "react", "data"])(
+    "leaves the short word %s alone",
+    (word) => {
+      expect(stem(word)).toBe(word);
+    },
+  );
+
+  it("matches skills exactly, without stems", () => {
+    expect(containsTerm(searchable("Experienced tester"), "Testing")).toBe(false);
+  });
+
   it("keeps meaningful words and drops common ones", () => {
     expect(significantWords("Build and maintain web applications with React for our team")).toEqual(
       ["build", "maintain", "web", "application", "react"],
     );
+    expect(significantWords("Building and testing")).toEqual(["build", "test"]);
   });
 
   it("measures how much of a phrase a text covers", () => {

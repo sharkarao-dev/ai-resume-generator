@@ -114,6 +114,15 @@ describe("ATS-style score (FR007, SDD 7.2)", () => {
       expect(scoreResume(resume, senior).scoreBreakdown.relevance).toBe(20);
     });
 
+    it("counts different forms of a word as the same, e.g. development and developer", () => {
+      const resume: ScoredResume = {
+        ...complete,
+        personalInfo: { ...complete.personalInfo, headline: "Frontend Development Intern" },
+      };
+      const titleOnly = { ...job, requirements: { ...job.requirements, responsibilities: [] } };
+      expect(scoreResume(resume, titleOnly).scoreBreakdown.relevance).toBe(20);
+    });
+
     it("drops when neither the title nor the responsibilities appear", () => {
       const unrelated = {
         ...complete,

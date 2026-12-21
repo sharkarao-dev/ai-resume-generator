@@ -1,5 +1,5 @@
 import type { StoredAiContent } from "./resume-ai-content.js";
-import { containsTerm, searchable, significantWords, wordCoverage } from "./keywords.js";
+import { containsTerm, searchable, significantWords, stem, wordCoverage } from "./keywords.js";
 
 /** The resume fields scoring reads, including contact details (checked, never sent anywhere). */
 export interface ScoredResume {
@@ -58,9 +58,9 @@ export const SCORE_WEIGHTS = {
 
 /** Words in a job title that describe seniority rather than the kind of work. */
 const SENIORITY = new Set(
-  "junior senior intern internship trainee associate lead principal mid level entry sr jr ii iii head chief staff".split(
-    " ",
-  ),
+  "junior senior intern internship trainee associate lead principal mid level entry sr jr ii iii head chief staff"
+    .split(" ")
+    .map(stem),
 );
 
 /** Emoji, symbols and box-drawing characters that ATS parsers may misread. */
