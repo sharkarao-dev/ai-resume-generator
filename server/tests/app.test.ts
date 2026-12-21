@@ -14,6 +14,11 @@ describe("API basics", () => {
     expect(res.body).toEqual({ success: true, message: "API is running", data: {} });
   });
 
+  it("tells browsers and proxies not to store API responses", async () => {
+    const res = await request(createApp()).get("/api/health");
+    expect(res.headers["cache-control"]).toBe("no-store");
+  });
+
   it("returns 404 in the standard error format for an unknown route", async () => {
     const res = await request(createApp()).get("/api/nothing-here");
     expect(res.status).toBe(404);
