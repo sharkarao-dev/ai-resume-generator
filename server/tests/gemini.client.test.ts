@@ -32,8 +32,31 @@ const answer = (text: string, extra: object = {}) => ({
   ...extra,
 });
 
-const provider = (fetch: typeof globalThis.fetch, timeoutMs = 1000) =>
-  createGeminiProvider({ apiKey: "test-key", model: "gemini-3.5-flash-lite", timeoutMs, fetch });
+const provider = (fetch: typeof globalThis.fetch, timeoutMs = 1000, retryDelayMs = 0) =>
+  createGeminiProvider({
+    apiKey: "test-key",
+    model: "gemini-3.5-flash-lite",
+    timeoutMs,
+    retryDelayMs,
+    fetch,
+  });
+
+/** A fake fetch that answers each request with the next status in the list, then repeats the last. */
+function statusSequence(...statuses: number[]) {
+  const calls: { body: unknown; key: string | null; at: number }[] = [];
+  const fetch: typeof globalThis.fetch = (_url, init) => {
+    calls.push({
+      body: init?.body,
+      key: new Headers(init?.headers).get("x-goog-api-key"),
+      at: Date.now(),
+    });
+    const status = statuses[Math.min(calls.length - 1, statuses.length - 1)] ?? 200;
+    const text =
+      status === 200 ? JSON.stringify(answer('{"summary":"Hi"}')) : '{"error":{"code":503}}';
+    return Promise.resolve(new Response(text, { status }));
+  };
+  return { fetch, calls };
+}
 
 async function failure(promise: Promise<unknown>) {
   try {
@@ -123,6 +146,74 @@ describe("Gemini client", () => {
         });
       })) as typeof globalThis.fetch;
     expect(await failure(provider(fetch, 20).run(task))).toBe("timeout");
+  });
+
+  describe("retrying a temporary error", () => {
+    it.each([500, 503])("retries once after HTTP %i and returns the answer", async (status) => {
+      const { fetch, calls } = statusSequence(status, 200);
+      const result = await provider(fetch).run(task);
+
+      expect(result.output).toEqual({ summary: "Hi" });
+      expect(calls).toHaveLength(2);
+      expect(calls[1]?.body).toBe(calls[0]?.body);
+      expect(calls[1]?.key).toBe("test-key");
+    });
+
+    it("gives up after one retry", async () => {
+      const { fetch, calls } = statusSequence(503);
+      expect(await failure(provider(fetch).run(task))).toBe("unavailable");
+      expect(calls).toHaveLength(2);
+    });
+
+    it("waits the retry delay before trying again", async () => {
+      const { fetch, calls } = statusSequence(503, 200);
+      await provider(fetch, 1000, 60).run(task);
+      const [first, second] = calls;
+      expect((second?.at ?? 0) - (first?.at ?? 0)).toBeGreaterThanOrEqual(55);
+    });
+
+    it.each([
+      [429, "busy"],
+      [400, "misconfigured"],
+      [401, "misconfigured"],
+      [404, "misconfigured"],
+      [502, "unavailable"],
+    ])("does not retry HTTP %i", async (status, kind) => {
+      const { fetch, calls } = statusSequence(status, 200);
+      expect(await failure(provider(fetch).run(task))).toBe(kind);
+      expect(calls).toHaveLength(1);
+    });
+
+    it("does not wait past the timeout to retry", async () => {
+      const { fetch, calls } = statusSequence(503, 200);
+      const started = Date.now();
+      expect(await failure(provider(fetch, 50, 5000).run(task))).toBe("timeout");
+      expect(calls).toHaveLength(1);
+      expect(Date.now() - started).toBeLessThan(1000);
+    });
+
+    it("counts the first attempt against the same timeout", async () => {
+      // Each attempt alone fits in the timeout; both together do not.
+      let calls = 0;
+      const slowAnswer = (status: number, signal?: AbortSignal | null) =>
+        new Promise<Response>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            const text = status === 200 ? JSON.stringify(answer('{"summary":"Hi"}')) : "{}";
+            resolve(new Response(text, { status }));
+          }, 200);
+          signal?.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(signal.reason as Error);
+          });
+        });
+      const fetch = ((_url: string, init?: RequestInit) => {
+        calls += 1;
+        return slowAnswer(calls === 1 ? 503 : 200, init?.signal);
+      }) as typeof globalThis.fetch;
+
+      expect(await failure(provider(fetch, 300).run(task))).toBe("timeout");
+      expect(calls).toBe(2);
+    });
   });
 
   it("reports a blocked prompt", async () => {
