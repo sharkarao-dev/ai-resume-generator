@@ -12,7 +12,8 @@
     "build": "tsc",
     "start": "node --env-file=.env dist/server.js",
     "typecheck": "tsc -p tsconfig.test.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deps:add": "node scripts/deps-add.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
