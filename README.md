@@ -51,6 +51,17 @@ and ending the server side of a session means logging out everywhere (refresh to
 fix this); rate limits are kept in memory and reset when the server restarts; the app must
 be served over HTTPS in any real deployment.
 
+## Adding packages
+
+Supply-chain attacks often publish a hijacked version of a real package, which is usually
+caught within days. So this project follows two rules:
+
+- **Only versions at least 14 days old.** Add packages with `npm run deps:add -- <package>`
+  (add `-D` for development tools), not `npm install <package>`. It installs the newest
+  versions published at least 14 days ago, for the package and everything it pulls in.
+- **No install scripts.** `server/.npmrc` sets `ignore-scripts=true`, so packages cannot
+  run code while being installed. The tests download MongoDB on their first run instead.
+
 ## Test the server
 
 ```bash
