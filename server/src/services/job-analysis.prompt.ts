@@ -31,7 +31,9 @@ export const analysisAnswerSchema = {
   required: ["jobTitle", "skills", "keywords", "responsibilities", "qualifications"],
 };
 
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+// Parts capped at their maximum lengths (RFC 5321), so a long run of letters without "@" is
+// scanned in linear time instead of from every starting letter.
+const EMAIL = /[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/g;
 // Up to the next space, leaving punctuation that ends the sentence.
 const URL = /\b(?:https?:\/\/|www\.)\S+?(?=[.,;:!?)]*(?:\s|$))/gi;
 // Seven or more digits, possibly split by spaces, dots, dashes or brackets, e.g. +92 300 1234567.
