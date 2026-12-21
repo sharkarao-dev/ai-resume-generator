@@ -10,7 +10,8 @@ import { useTestDatabase } from "./setup-db.js";
 type Layer = Router["stack"][number] & { rawPath?: string };
 interface Schema {
   $ref?: string;
-  type?: string;
+  type?: string | string[];
+  items?: Schema;
   const?: boolean | string | number;
   properties?: Record<string, Schema>;
   required?: string[];
@@ -21,11 +22,16 @@ interface Schema {
  * Lists every route the app serves as "METHOD /path". Reads Express 5's router internals,
  * which is acceptable in a test: if they change, this test fails loudly rather than passing.
  */
+/** Express writes "/resumes/:id/" where OpenAPI writes "/resumes/{id}". */
+function toOpenApiPath(path: string) {
+  return path.replace(/:(\w+)/g, "{$1}").replace(/(.)\/$/, "$1");
+}
+
 function listRoutes(stack: Layer[], prefix = ""): string[] {
   return stack.flatMap((layer) => {
     if (layer.route) {
       return Object.keys((layer.route as unknown as { methods: object }).methods).map(
-        (method) => `${method.toUpperCase()} ${prefix}${String(layer.route?.path)}`,
+        (method) => `${method.toUpperCase()} ${toOpenApiPath(prefix + String(layer.route?.path))}`,
       );
     }
     const inner = (layer.handle as { stack?: Layer[] }).stack;
@@ -35,7 +41,10 @@ function listRoutes(stack: Layer[], prefix = ""): string[] {
 
 function listDocumentedRoutes() {
   return Object.entries(buildOpenApiDocument().paths).flatMap(([path, operations]) =>
-    Object.keys(operations).map((method) => `${method.toUpperCase()} ${path}`),
+    Object.keys(operations)
+      // "parameters" holds parameters shared by a path's operations, not an operation.
+      .filter((key) => key !== "parameters")
+      .map((method) => `${method.toUpperCase()} ${path}`),
   );
 }
 
@@ -45,6 +54,19 @@ function problemsWith(value: unknown, schema: Schema, at = "body"): string[] {
     const name = schema.$ref.split("/").pop() ?? "";
     const schemas = buildOpenApiDocument().components.schemas as Record<string, Schema>;
     return problemsWith(value, schemas[name] ?? {}, at);
+  }
+  if (Array.isArray(schema.type)) {
+    // A list of types, such as ["string", "null"], allows null alongside the other type.
+    if (value === null && schema.type.includes("null")) return [];
+    const type = schema.type.find((t) => t !== "null");
+    return problemsWith(value, { ...schema, ...(type ? { type } : {}) }, at);
+  }
+  if (schema.type === "array") {
+    if (!Array.isArray(value)) return [`${at} is not a list`];
+    const items = schema.items;
+    return items
+      ? value.flatMap((item, i) => problemsWith(item, items, `${at}[${String(i)}]`))
+      : [];
   }
   if (schema.const !== undefined)
     return value === schema.const ? [] : [`${at} is not ${String(schema.const)}`];
@@ -144,6 +166,56 @@ describe("API documentation", () => {
         .set("Authorization", `Bearer ${token}`);
       expect(out.status).toBe(200);
       check(out, "/api/auth/logout-all", "post");
+    });
+
+    it("for every resume endpoint", async () => {
+      const app = createApp();
+      const signedUp = await request(app)
+        .post("/api/auth/register")
+        .send({ ...user, email: "resumes@example.com" });
+      const auth = { Authorization: `Bearer ${String(signedUp.body.data.token)}` };
+      const check = (res: request.Response, path: string, method: string) => {
+        expect(problemsWith(res.body, documentedSchema(path, method, res.status))).toEqual([]);
+      };
+
+      const created = await request(app)
+        .post("/api/resumes")
+        .set(auth)
+        .send({
+          title: "CV",
+          personalInfo: {
+            fullName: "Docs Check",
+            email: "docs@example.com",
+            phone: "+92 300 1234567",
+            links: [{ label: "Site", url: "https://example.com" }],
+          },
+          education: [{ institution: "IUB", degree: "BSIT", startDate: "2022-09" }],
+          experience: [{ jobTitle: "Intern", company: "A", current: true }],
+          projects: [{ name: "App", technologies: ["React"] }],
+          skills: ["React"],
+          certifications: [{ name: "Cert" }],
+          languages: [{ name: "Urdu", proficiency: "native" }],
+        });
+      expect(created.status).toBe(201);
+      check(created, "/api/resumes", "post");
+      const id = String(created.body.data.resume.id);
+
+      check(await request(app).get("/api/resumes").set(auth), "/api/resumes", "get");
+      check(await request(app).get(`/api/resumes/${id}`).set(auth), "/api/resumes/{id}", "get");
+      check(
+        await request(app).put(`/api/resumes/${id}`).set(auth).send({ title: "CV 2" }),
+        "/api/resumes/{id}",
+        "put",
+      );
+      check(
+        await request(app).delete(`/api/resumes/${id}`).set(auth),
+        "/api/resumes/{id}",
+        "delete",
+      );
+
+      const missing = await request(app).get(`/api/resumes/${id}`).set(auth);
+      expect(missing.status).toBe(404);
+      check(missing, "/api/resumes/{id}", "get");
     });
 
     it("for errors, including validation errors", async () => {
