@@ -40,6 +40,7 @@ const envSchema = z
     GEMINI_API_KEY: z.string(),
     GEMINI_MODEL: z.string().trim(),
     AI_TIMEOUT_MS: integer("AI_TIMEOUT_MS", 1000, 120000),
+    AI_RETRY_DELAY_MS: integer("AI_RETRY_DELAY_MS", 0, 10000),
     AI_RATE_LIMIT_MAX: integer("AI_RATE_LIMIT_MAX", 1, 1000),
     AI_RATE_LIMIT_WINDOW_MINUTES: integer("AI_RATE_LIMIT_WINDOW_MINUTES", 1, 1440),
   })

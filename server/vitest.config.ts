@@ -32,6 +32,7 @@ export default defineConfig({
       GEMINI_API_KEY: "",
       GEMINI_MODEL: "gemini-3.5-flash-lite",
       AI_TIMEOUT_MS: "1000",
+      AI_RETRY_DELAY_MS: "0",
       AI_RATE_LIMIT_MAX: "5",
       AI_RATE_LIMIT_WINDOW_MINUTES: "60",
     },

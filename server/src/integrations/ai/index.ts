@@ -15,6 +15,7 @@ export function getAiProvider(): AiProvider {
           apiKey: env.GEMINI_API_KEY,
           model: env.GEMINI_MODEL,
           timeoutMs: env.AI_TIMEOUT_MS,
+          retryDelayMs: env.AI_RETRY_DELAY_MS,
         })
       : createDemoProvider();
   return provider;
