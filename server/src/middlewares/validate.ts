@@ -1,4 +1,4 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import type { ZodType } from "zod";
 import { ValidationError } from "../utils/errors.js";
 
@@ -13,3 +13,9 @@ export function validateBody(schema: ZodType): RequestHandler {
     next();
   };
 }
+
+/**
+ * A request whose body has passed validateBody. Use it only on routes that run
+ * validateBody with the matching schema, which is what makes the type true.
+ */
+export type ValidatedRequest<Body> = Request<Record<string, string>, unknown, Body>;
