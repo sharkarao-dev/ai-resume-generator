@@ -67,6 +67,8 @@ caught within days. So this project follows two rules:
 ```bash
 cd server
 npm run typecheck
+npm run lint            # ESLint with type-aware rules
+npm run format:check    # Prettier; "npm run format" fixes formatting
 npm test
 ```
 
