@@ -4,7 +4,8 @@
   "private": true,
   "description": "AI-Powered Resume Builder & Job Matching System",
   "workspaces": [
-    "server"
+    "server",
+    "client"
   ],
   "engines": {
     "node": ">=22"
