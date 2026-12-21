@@ -54,6 +54,26 @@ sent. On Gemini's free tier, Google may use what is sent to improve its products
 review it; keys linked to a Cloud billing account are excluded. Use a paid key or `demo` for
 real users' data.
 
+## Job matching
+
+1. **Analyse** a pasted job description (`POST /api/jobs/analyze`). The AI lists its skills,
+   keywords, responsibilities and qualifications. Email addresses, links and phone numbers are
+   removed before it is sent, and anything the AI lists that the description does not contain
+   is dropped. Demo mode looks for common terms and reads list items instead.
+2. **Match** one of the user's resumes (`POST /api/jobs/match`). The score out of 100 follows
+   SDD 7.2: keyword match 40 (skills count twice as much as other keywords), section
+   completeness 25, role relevance 20 and formatting readiness 15. It is rule-based, so the
+   same resume and job always give the same score, and each lost point comes with feedback. It
+   is an estimate, not the result of any company's real ATS. Matching does not call the AI.
+3. **Tailor** the matched resume (`POST /api/jobs/tailor`). The AI writes for the job and is
+   told which requirements the resume does not show; any sentence or bullet point that
+   mentions one is removed. Missing requirements become suggestions to add them only if they
+   are true. As with resume writing, the user saves what they accept with
+   `PUT /api/resumes/:id/ai-content`.
+
+Resume writing, analysis and tailoring share one AI allowance per user (`AI_RATE_LIMIT_MAX`).
+Each user can keep `JOB_ANALYSES_PER_USER_MAX` analyses.
+
 ## Security
 
 | Area | Measure |
@@ -63,11 +83,11 @@ real users' data.
 | Sign-up | Every sign-up counts towards a rate limit, to stop mass account creation |
 | Tokens | Signed JWT with a fixed algorithm, issuer, audience and expiry |
 | Sessions | Every authenticated request checks in the database that the account exists and the token version is current; "log out everywhere" raises the version |
-| Data ownership | Every resume query includes the owner's ID; another user's resume gets the same 404 as a missing one, so IDs reveal nothing (NFR004) |
+| Data ownership | Every resume and job analysis query includes the owner's ID; another user's record gets the same 404 as a missing one, so IDs reveal nothing (NFR004) |
 | Permissions | Admin-only routes use `authorizeAdmin`, which reads the role from the database and returns 403 to other users |
 | Input | Every field is validated, with length and count limits; unknown fields are dropped; links must be `http`/`https`, so they cannot run script |
 | Errors | Internal details are never sent to the client |
-| AI requests | Limited per user (`AI_RATE_LIMIT_MAX`); key sent in a header, never in a URL or log; no contact details in prompts; answers checked before use; logs record status and tokens, never content |
+| AI requests | One limit per user across all AI features (`AI_RATE_LIMIT_MAX`); key sent in a header, never in a URL or log; no contact details in prompts, including those in job descriptions; answers checked before use; logs record status and tokens, never content |
 | Logging | Failed logins and rate-limited requests are logged as JSON, with emails masked |
 | Headers | Helmet security headers; `Cache-Control: no-store`; CORS allows only the configured frontend address |
 | Proxies | `TRUST_PROXY` sets how many proxies to trust, so clients cannot fake their address to dodge rate limits |
@@ -123,6 +143,12 @@ downloads a MongoDB binary.
 | DELETE | `/api/resumes/:id` | Delete one of the user's resumes | Private |
 | PUT | `/api/resumes/:id/ai-content` | Save AI content after the user has reviewed and edited it (FR005) | Private |
 | POST | `/api/ai/generate-resume` | Generate a summary, skill order and bullet points for review (FR004) | Private |
+| POST | `/api/jobs/analyze` | Analyse a job description and save its requirements (FR006) | Private |
+| POST | `/api/jobs/match` | Score a resume against an analysed job, with feedback (FR007) | Private |
+| POST | `/api/jobs/tailor` | Tailoring suggestions for the matched resume (FR008) | Private |
+| GET | `/api/jobs` | List the user's job analyses, newest first | Private |
+| GET | `/api/jobs/:id` | Get one of the user's job analyses | Private |
+| DELETE | `/api/jobs/:id` | Delete one of the user's job analyses | Private |
 
 Private endpoints need the header `Authorization: Bearer <token>`.
 
