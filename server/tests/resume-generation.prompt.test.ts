@@ -5,6 +5,7 @@ import {
   buildPrompt,
   demoAnswer,
   promptData,
+  SYSTEM_PROMPT,
 } from "../src/services/resume-generation.prompt.js";
 import { GENERATED_SECTIONS } from "../src/validators/ai.validator.js";
 
@@ -74,6 +75,10 @@ describe("resume generation prompt", () => {
     expect(prompt).toContain("<<<PROFILE");
     expect(prompt).toContain("PROFILE>>>");
     expect(prompt).toContain("Target role: not given");
+  });
+
+  it("asks for numbers as digits, so the number check can see them", () => {
+    expect(SYSTEM_PROMPT).toContain("Write every number as digits");
   });
 
   it("asks for exactly the requested sections", () => {

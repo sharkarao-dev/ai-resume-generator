@@ -11,7 +11,8 @@ export const SYSTEM_PROMPT = [
   "4. Summary: 2 to 4 sentences, at most 80 words, focused on the target role when one is given.",
   "5. Skills: return the user's skills reordered so the most relevant to the target role come first. Do not add, rename or remove skills.",
   "6. Bullet points: 2 to 4 per entry, each starting with an action verb and at most 25 words. Use the entry's index from the data.",
-  "7. Return only the sections requested, as JSON that follows the given schema.",
+  "7. Write every number as digits (12, not twelve).",
+  "8. Return only the sections requested, as JSON that follows the given schema.",
 ].join("\n");
 
 const entrySchema = {

@@ -155,6 +155,57 @@ describe("checking generated content (FR004, SDD 7.1)", () => {
       ]);
     });
 
+    it("reads numbers written as words, matching them to the entry's digits", () => {
+      const { content } = checkGeneratedContent(
+        { experience: [{ index: 0, bullets: ["Resolved twelve bugs.", "Resolved 12 bugs."] }] },
+        resume,
+        ["experience"],
+      );
+      expect(content.experience?.[0]?.bullets).toEqual([
+        "Resolved twelve bugs.",
+        "Resolved 12 bugs.",
+      ]);
+    });
+
+    it.each([
+      "Raised sales by forty percent.",
+      "Cut costs by forty-five percent.",
+      "Worked with two teams.",
+      "Served thousands of users.",
+      "Handled a dozen clients.",
+    ])("removes the invented figure in %s", (bullet) => {
+      const { content } = checkGeneratedContent(
+        { experience: [{ index: 0, bullets: [bullet, "Fixed bugs."] }] },
+        resume,
+        ["experience"],
+      );
+      expect(content.experience?.[0]?.bullets).toEqual(["Fixed bugs."]);
+    });
+
+    it("allows a word for a large amount when the entry uses it too", () => {
+      const withScale = {
+        ...resume,
+        experience: [
+          { jobTitle: "Support", company: "Shop", description: "Helped hundreds of customers." },
+        ],
+      };
+      const { content } = checkGeneratedContent(
+        { experience: [{ index: 0, bullets: ["Supported hundreds of customers."] }] },
+        withScale,
+        ["experience"],
+      );
+      expect(content.experience?.[0]?.bullets).toEqual(["Supported hundreds of customers."]);
+    });
+
+    it('does not treat "one" as a figure, since it is mostly used as a word', () => {
+      const { content } = checkGeneratedContent(
+        { experience: [{ index: 0, bullets: ["Was one of the interns who fixed 12 bugs."] }] },
+        resume,
+        ["experience"],
+      );
+      expect(content.experience?.[0]?.bullets).toHaveLength(1);
+    });
+
     it("does not accept a number from a different entry", () => {
       const { content } = checkGeneratedContent(
         {

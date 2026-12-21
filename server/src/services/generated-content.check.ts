@@ -1,4 +1,4 @@
-import { AiServiceError } from "../integrations/ai/index.js";
+import { AiServiceError } from "../integrations/ai/ai-provider.js";
 import {
   AI_CONTENT_LIMITS,
   type AiAnswer,
@@ -20,8 +20,55 @@ export interface GeneratedContent {
 
 const NUMBER = /\d+(?:[.,]\d+)*/g;
 
+const UNITS = [
+  "",
+  "",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+  "sixteen",
+  "seventeen",
+  "eighteen",
+  "nineteen",
+];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const ONES = ["", "one", ...UNITS.slice(2, 10)];
+
+// "one" is left out: it is mostly used as a word ("one of the developers"), not a figure.
+const NUMBER_WORDS = new Map<string, string>([
+  ...UNITS.flatMap((word, value) => (word ? [[word, String(value)] as const] : [])),
+  ...TENS.flatMap((tens, t) =>
+    tens
+      ? [
+          [tens, String(t * 10)] as const,
+          ...ONES.slice(1).map((one, o) => [`${tens}-${one}`, String(t * 10 + o + 1)] as const),
+        ]
+      : [],
+  ),
+]);
+
+/** Words for large amounts. A bullet may only use one its entry also uses. */
+const SCALE_WORDS = /\b(hundreds?|thousands?|millions?|billions?|dozens?)\b/gi;
+
+/** Figures in a text, whether written as digits or as words ("twelve" counts as 12). */
 function numbersIn(text: string) {
-  return new Set(text.match(NUMBER) ?? []);
+  const words = text.toLowerCase().match(/[a-z]+(?:-[a-z]+)?/g) ?? [];
+  return new Set([
+    ...(text.match(NUMBER) ?? []),
+    ...words.flatMap((word) => NUMBER_WORDS.get(word) ?? []),
+    ...(text.match(SCALE_WORDS) ?? []).map((word) => word.toLowerCase().replace(/s$/, "")),
+  ]);
 }
 
 /** Bullets for real entries only, without numbers that the entry's own text does not contain. */
