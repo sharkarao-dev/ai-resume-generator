@@ -2,7 +2,9 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import { AppError } from "../utils/errors.js";
 import { sendSuccess } from "../utils/response.js";
+import { env } from "../config/env.js";
 import { createAuthRouter } from "./auth.routes.js";
+import { createDocsRouter } from "./docs.routes.js";
 
 export function createApiRouter() {
   const router = Router();
@@ -15,6 +17,10 @@ export function createApiRouter() {
   });
 
   router.use("/auth", createAuthRouter());
+
+  if (env.API_DOCS_ENABLED) {
+    router.use("/docs", createDocsRouter());
+  }
 
   return router;
 }

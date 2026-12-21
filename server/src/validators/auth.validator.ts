@@ -8,7 +8,9 @@ const email = z
   .toLowerCase()
   .min(1, { error: "Email is required", abort: true })
   .max(254, "Email is too long")
-  .pipe(z.email("Email is not valid"));
+  .pipe(z.email("Email is not valid"))
+  // The API docs describe what clients send, which the format check above does not reach.
+  .meta({ format: "email" });
 
 const passwordWithinLimit = (value: string) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES;
 

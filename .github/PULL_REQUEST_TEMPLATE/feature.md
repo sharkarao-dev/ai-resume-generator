@@ -42,6 +42,7 @@
 - [ ] Checked that the new tests fail when the behaviour they cover is broken
 - [ ] `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test` pass
 - [ ] Checked by hand against the running app (describe below)
+- [ ] New or changed endpoints documented in `server/src/docs/openapi.ts`
 
 ## Screenshots
 

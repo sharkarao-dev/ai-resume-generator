@@ -1,0 +1,162 @@
+import SwaggerParser from "@apidevtools/swagger-parser";
+import type { Router } from "express";
+import request from "supertest";
+import { afterEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/app.js";
+import { env } from "../src/config/env.js";
+import { buildOpenApiDocument } from "../src/docs/openapi.js";
+import { useTestDatabase } from "./setup-db.js";
+
+type Layer = Router["stack"][number] & { rawPath?: string };
+interface Schema {
+  $ref?: string;
+  type?: string;
+  const?: boolean | string | number;
+  properties?: Record<string, Schema>;
+  required?: string[];
+  additionalProperties?: boolean;
+}
+
+/**
+ * Lists every route the app serves as "METHOD /path". Reads Express 5's router internals,
+ * which is acceptable in a test: if they change, this test fails loudly rather than passing.
+ */
+function listRoutes(stack: Layer[], prefix = ""): string[] {
+  return stack.flatMap((layer) => {
+    if (layer.route) {
+      return Object.keys((layer.route as unknown as { methods: object }).methods).map(
+        (method) => `${method.toUpperCase()} ${prefix}${String(layer.route?.path)}`,
+      );
+    }
+    const inner = (layer.handle as { stack?: Layer[] }).stack;
+    return inner ? listRoutes(inner, prefix + (layer.rawPath ?? "")) : [];
+  });
+}
+
+function listDocumentedRoutes() {
+  return Object.entries(buildOpenApiDocument().paths).flatMap(([path, operations]) =>
+    Object.keys(operations).map((method) => `${method.toUpperCase()} ${path}`),
+  );
+}
+
+/** Checks a real response against a documented schema: required fields present, none extra. */
+function problemsWith(value: unknown, schema: Schema, at = "body"): string[] {
+  if (schema.$ref) {
+    const name = schema.$ref.split("/").pop() ?? "";
+    const schemas = buildOpenApiDocument().components.schemas as Record<string, Schema>;
+    return problemsWith(value, schemas[name] ?? {}, at);
+  }
+  if (schema.const !== undefined)
+    return value === schema.const ? [] : [`${at} is not ${String(schema.const)}`];
+  if (schema.type === "string") return typeof value === "string" ? [] : [`${at} is not a string`];
+  if (schema.type !== "object") return [];
+  if (typeof value !== "object" || value === null) return [`${at} is not an object`];
+
+  const record = value as Record<string, unknown>;
+  const properties = schema.properties ?? {};
+  const missing = (schema.required ?? [])
+    .filter((key) => !(key in record))
+    .map((key) => `${at}.${key} is missing`);
+  const extra = Object.keys(record)
+    .filter((key) => !(key in properties))
+    .map((key) => `${at}.${key} is not documented`);
+  const nested = Object.entries(properties).flatMap(([key, child]) =>
+    key in record ? problemsWith(record[key], child, `${at}.${key}`) : [],
+  );
+  return [...missing, ...extra, ...nested];
+}
+
+function documentedSchema(path: string, method: string, status: number): Schema {
+  const paths = buildOpenApiDocument().paths as unknown as Record<
+    string,
+    Record<string, { responses: Record<number, { content: Record<string, { schema: Schema }> }> }>
+  >;
+  const schema = paths[path]?.[method]?.responses[status]?.content["application/json"]?.schema;
+  if (!schema) throw new Error(`No documented ${String(status)} response for ${method} ${path}`);
+  return schema;
+}
+
+describe("API documentation", () => {
+  useTestDatabase();
+  afterEach(() => {
+    env.API_DOCS_ENABLED = true;
+  });
+
+  it("is a valid OpenAPI 3.1 document", async () => {
+    await expect(SwaggerParser.validate(buildOpenApiDocument() as never)).resolves.toBeDefined();
+  });
+
+  it("documents every route the API serves, and no route it does not", () => {
+    const served = listRoutes(createApp().router.stack as Layer[]).filter(
+      (route) => !route.includes("/api/docs"),
+    );
+    expect(served.length).toBeGreaterThan(0);
+    expect(listDocumentedRoutes().sort()).toEqual(served.sort());
+  });
+
+  it("serves the document as JSON", async () => {
+    const res = await request(createApp()).get("/api/docs/openapi.json");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(JSON.parse(JSON.stringify(buildOpenApiDocument())));
+  });
+
+  it("serves the Swagger UI page using only files from this server", async () => {
+    const res = await request(createApp()).get("/api/docs/");
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/html");
+    expect(res.text).toContain("swagger-ui");
+    expect(res.text).not.toMatch(/(src|href)="https?:\/\//);
+  });
+
+  it("is not served when API_DOCS_ENABLED is false", async () => {
+    env.API_DOCS_ENABLED = false;
+    const app = createApp();
+    expect((await request(app).get("/api/docs/")).status).toBe(404);
+    expect((await request(app).get("/api/docs/openapi.json")).status).toBe(404);
+  });
+
+  describe("matches the real responses", () => {
+    const user = { name: "Docs Check", email: "docs@example.com", password: "Lantern-Pike-58" };
+
+    it("for health, register, login, me and logout-all", async () => {
+      const app = createApp();
+      const check = (res: request.Response, path: string, method: string) => {
+        expect(problemsWith(res.body, documentedSchema(path, method, res.status))).toEqual([]);
+      };
+
+      check(await request(app).get("/api/health"), "/api/health", "get");
+
+      const registered = await request(app).post("/api/auth/register").send(user);
+      expect(registered.status).toBe(201);
+      check(registered, "/api/auth/register", "post");
+
+      const loggedIn = await request(app).post("/api/auth/login").send(user);
+      expect(loggedIn.status).toBe(200);
+      check(loggedIn, "/api/auth/login", "post");
+      const token = String(loggedIn.body.data.token);
+
+      const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`);
+      expect(me.status).toBe(200);
+      check(me, "/api/auth/me", "get");
+
+      const out = await request(app)
+        .post("/api/auth/logout-all")
+        .set("Authorization", `Bearer ${token}`);
+      expect(out.status).toBe(200);
+      check(out, "/api/auth/logout-all", "post");
+    });
+
+    it("for errors, including validation errors", async () => {
+      const app = createApp();
+      const invalid = await request(app).post("/api/auth/register").send({});
+      expect(invalid.status).toBe(400);
+      expect(
+        problemsWith(invalid.body, documentedSchema("/api/auth/register", "post", 400)),
+      ).toEqual([]);
+
+      const noToken = await request(app).get("/api/auth/me");
+      expect(noToken.status).toBe(401);
+      expect(problemsWith(noToken.body, documentedSchema("/api/auth/me", "get", 401))).toEqual([]);
+    });
+  });
+});

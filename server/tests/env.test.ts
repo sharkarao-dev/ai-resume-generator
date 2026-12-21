@@ -19,6 +19,14 @@ describe("environment configuration", () => {
     expect(run).toThrow(/PORT[\s\S]*CLIENT_ORIGIN[\s\S]*JWT_SECRET/);
   });
 
+  it("reads API_DOCS_ENABLED as a strict true or false", () => {
+    expect(parseEnv({ ...valid, API_DOCS_ENABLED: "false" }).API_DOCS_ENABLED).toBe(false);
+    expect(parseEnv({ ...valid, API_DOCS_ENABLED: "true" }).API_DOCS_ENABLED).toBe(true);
+    expect(() => parseEnv({ ...valid, API_DOCS_ENABLED: "yes" })).toThrow(
+      "API_DOCS_ENABLED must be true or false",
+    );
+  });
+
   it("refuses a bcrypt cost too low to be safe", () => {
     expect(() => parseEnv({ ...valid, BCRYPT_COST: "4" })).toThrow(
       "BCRYPT_COST must be at least 10",
