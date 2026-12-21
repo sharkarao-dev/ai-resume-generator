@@ -38,14 +38,18 @@ refuses to start if a setting is missing or invalid, and lists each problem. See
 | Login | Same reply for a wrong password and an unknown email; failed attempts are rate limited |
 | Sign-up | Every sign-up counts towards a rate limit, to stop mass account creation |
 | Tokens | Signed JWT with a fixed algorithm, issuer, audience and expiry |
+| Sessions | Every authenticated request checks in the database that the account exists and the token version is current; "log out everywhere" raises the version |
+| Permissions | Admin-only routes use `authorizeAdmin`, which reads the role from the database and returns 403 to other users |
 | Input | Every field is validated; unknown fields are dropped |
 | Errors | Internal details are never sent to the client |
 | Logging | Failed logins and rate-limited requests are logged as JSON, with emails masked |
-| Headers | Helmet security headers; CORS allows only the configured frontend address |
+| Headers | Helmet security headers; `Cache-Control: no-store`; CORS allows only the configured frontend address |
+| Proxies | `TRUST_PROXY` sets how many proxies to trust, so clients cannot fake their address to dodge rate limits |
 
-Known limitations: a token stays valid until it expires, even after logout; rate limits are
-kept in memory and reset when the server restarts; the app must be served over HTTPS in any
-real deployment.
+Known limitations: logging out of a single device only discards the token in that browser,
+and ending the server side of a session means logging out everywhere (refresh tokens would
+fix this); rate limits are kept in memory and reset when the server restarts; the app must
+be served over HTTPS in any real deployment.
 
 ## Test the server
 
@@ -66,5 +70,6 @@ downloads a MongoDB binary.
 | POST | `/api/auth/register` | Create an account (FR001) | Public |
 | POST | `/api/auth/login` | Log in and receive a token (FR002) | Public |
 | GET | `/api/auth/me` | Get the logged-in user | Private |
+| POST | `/api/auth/logout-all` | End every session of the logged-in user | Private |
 
 Private endpoints need the header `Authorization: Bearer <token>`.
