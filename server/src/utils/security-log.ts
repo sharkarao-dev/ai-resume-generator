@@ -1,4 +1,5 @@
-export type SecurityEvent = "auth.login_failed" | "auth.rate_limited" | "ai.rate_limited";
+export type SecurityEvent =
+  "auth.login_failed" | "auth.rate_limited" | "ai.rate_limited" | "pdf.rate_limited";
 
 /**
  * Writes one JSON line per security event, so attacks leave a record that log tools can search.
