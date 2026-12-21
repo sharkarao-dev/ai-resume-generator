@@ -25,7 +25,8 @@ export const analyzeJobSchema = z.object({
   jobDescription: z
     .string({ error: "Job description is required" })
     .trim()
-    .min(1, "Job description is required")
+    // Stop here when empty, so an empty description gets one message.
+    .min(1, { error: "Job description is required", abort: true })
     .min(
       JOB_LIMITS.descriptionMin,
       "Job description is too short. Paste the full description (at least 100 characters).",
