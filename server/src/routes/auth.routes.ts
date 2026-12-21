@@ -8,7 +8,12 @@ import { loginSchema, registerSchema } from "../validators/auth.validator.js";
 export function createAuthRouter() {
   const router = Router();
 
-  router.post("/register", createRegisterLimiter(), validateBody(registerSchema), authController.register);
+  router.post(
+    "/register",
+    createRegisterLimiter(),
+    validateBody(registerSchema),
+    authController.register,
+  );
   router.post("/login", createLoginLimiter(), validateBody(loginSchema), authController.login);
   router.get("/me", authenticateUser, authController.getCurrentUser);
   router.post("/logout-all", authenticateUser, authController.logoutEverywhere);

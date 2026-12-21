@@ -113,7 +113,11 @@ describe("authentication", () => {
 
     it.each([
       ["a listed password", "password123", "This password is too common. Choose another."],
-      ["a listed word plus numbers", "Sunshine2026!", "This password is too common. Choose another."],
+      [
+        "a listed word plus numbers",
+        "Sunshine2026!",
+        "This password is too common. Choose another.",
+      ],
       ["the email name", "demo-1234-xyz", "Password must not contain your name or email"],
       ["part of the name", "MyStudentCard9", "Password must not contain your name or email"],
     ])("rejects %s", async (_label, password, error) => {
@@ -240,11 +244,17 @@ describe("authentication", () => {
       ["an expired token", (id: string) => tokenFor(id, { expiresIn: -1 })],
       ["a token signed with another secret", (id: string) => tokenFor(id, {}, "x".repeat(40))],
       ["a token issued by another app", (id: string) => tokenFor(id, { issuer: "another-app" })],
-      ["a token meant for another app", (id: string) => tokenFor(id, { audience: "another-client" })],
+      [
+        "a token meant for another app",
+        (id: string) => tokenFor(id, { audience: "another-client" }),
+      ],
       ["an unsigned token", (id: string) => tokenFor(id, { algorithm: "none" }, "")],
       ["a token for a user who does not exist", () => tokenFor(missingUserId)],
       ["a token with a malformed user ID", () => tokenFor("not-an-object-id")],
-      ["a token with an old version", (id: string) => tokenFor(id, {}, env.JWT_SECRET, { ver: -1 })],
+      [
+        "a token with an old version",
+        (id: string) => tokenFor(id, {}, env.JWT_SECRET, { ver: -1 }),
+      ],
       ["a token with no version", (id: string) => tokenFor(id, {}, env.JWT_SECRET, {})],
     ])("rejects %s", async (_label, makeToken: (id: string) => string | undefined) => {
       const { body } = await register();
@@ -262,8 +272,8 @@ describe("authentication", () => {
 
     it("ends every existing session, while a new login still works", async () => {
       const first = (await register()).body.data.token;
-      const second = (await login({ email: newUser.email, password: newUser.password })).body
-        .data.token;
+      const second = (await login({ email: newUser.email, password: newUser.password })).body.data
+        .token;
 
       const res = await logoutAll(first);
       expect(res.status).toBe(200);

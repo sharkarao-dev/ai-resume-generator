@@ -12,7 +12,7 @@ describe("security log", () => {
 
   it("writes one line even when input contains line breaks", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    logSecurityEvent("auth.login_failed", { email: "x\n{\"event\":\"forged\"}" });
+    logSecurityEvent("auth.login_failed", { email: 'x\n{"event":"forged"}' });
     const line = String(warn.mock.calls[0]?.[0]);
     expect(line).not.toContain("\n");
     expect(JSON.parse(line).event).toBe("auth.login_failed");

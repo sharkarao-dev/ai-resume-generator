@@ -68,9 +68,7 @@ describe("authenticateUser", () => {
     ["two tokens", (t: string) => `Bearer ${t} ${t}`],
   ])("rejects a header with %s", async (_label, header) => {
     const { token } = await createUser();
-    const res = await request(createTestApp())
-      .get("/private")
-      .set("Authorization", header(token));
+    const res = await request(createTestApp()).get("/private").set("Authorization", header(token));
     expect(res.status).toBe(401);
   });
 

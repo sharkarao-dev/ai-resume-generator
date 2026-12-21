@@ -12,7 +12,9 @@ if (packages.length === 0) {
 }
 
 const before = new Date(Date.now() - MIN_AGE_DAYS * 24 * 60 * 60 * 1000).toISOString();
-console.log(`Installing versions published before ${before.slice(0, 10)} (${MIN_AGE_DAYS} days ago)`);
+console.log(
+  `Installing versions published before ${before.slice(0, 10)} (${MIN_AGE_DAYS} days ago)`,
+);
 
 const result = spawnSync("npm", ["install", `--before=${before}`, ...packages], {
   stdio: "inherit",
