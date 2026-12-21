@@ -17,7 +17,8 @@ export const authenticateUser: RequestHandler = async (req, _res, next) => {
   if (!claims || !OBJECT_ID.test(claims.userId)) throw new UnauthorizedError();
 
   const user = await User.findById(claims.userId).select("name email role tokenVersion").lean();
-  if (!user || user.tokenVersion !== claims.tokenVersion) throw new UnauthorizedError();
+  // Fails for a deleted account too, because user is then null.
+  if (user?.tokenVersion !== claims.tokenVersion) throw new UnauthorizedError();
 
   req.user = { id: String(user._id), name: user.name, email: user.email, role: user.role };
   next();

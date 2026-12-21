@@ -28,7 +28,7 @@ export const registerSchema = z
   })
   // Runs once name and email are valid, because it needs both.
   .refine((input) => !containsPersonalInfo(input.password, input.name, input.email), {
-    message: "Password must not contain your name or email",
+    error: "Password must not contain your name or email",
     path: ["password"],
   });
 
