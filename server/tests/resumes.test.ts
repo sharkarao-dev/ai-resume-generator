@@ -261,6 +261,10 @@ describe("resume profiles (FR003, NFR004)", () => {
         experience: [],
         personalInfo: { links: [] },
       });
+      // Personal details are nested, so check that the old ones are gone, not merged.
+      expect(res.body.data.resume.personalInfo).toEqual({ links: [] });
+      const stored = await Resume.findById(id).lean();
+      expect(stored?.personalInfo).toEqual({ links: [] });
       expect((await as(token).get(id)).body.data.resume.title).toBe("Short CV");
     });
 
