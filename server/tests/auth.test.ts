@@ -190,17 +190,37 @@ describe("authentication", () => {
   });
 
   describe("NFR003 protected routes", () => {
-    const tokenFor = (secret: string, options: jwt.SignOptions) =>
-      jwt.sign({}, secret, { subject: "507f1f77bcf86cd799439011", ...options });
+    const missingUserId = "507f1f77bcf86cd799439011";
 
+    // Valid in every way except the options each case overrides.
+    const tokenFor = (subject: string, options: jwt.SignOptions = {}, secret = env.JWT_SECRET) =>
+      jwt.sign({}, secret, {
+        subject,
+        issuer: env.JWT_ISSUER,
+        audience: env.JWT_AUDIENCE,
+        expiresIn: 60,
+        ...options,
+      });
+
+    it("accepts a valid token for an existing user", async () => {
+      const { body } = await register();
+      expect((await me(tokenFor(body.data.user.id))).status).toBe(200);
+    });
+
+    // Each bad token, except the missing-user case, names a real account, so only the
+    // flaw being tested can cause the rejection.
     it.each([
       ["no token", () => undefined],
       ["a meaningless token", () => "not-a-token"],
-      ["an expired token", () => tokenFor(env.JWT_SECRET, { expiresIn: -1 })],
-      ["a token signed with another secret", () => tokenFor("x".repeat(40), { expiresIn: 60 })],
-      ["a token for a user who does not exist", () => tokenFor(env.JWT_SECRET, { expiresIn: 60 })],
-    ])("rejects %s", async (_label, makeToken) => {
-      const res = await me(makeToken());
+      ["an expired token", (id: string) => tokenFor(id, { expiresIn: -1 })],
+      ["a token signed with another secret", (id: string) => tokenFor(id, {}, "x".repeat(40))],
+      ["a token issued by another app", (id: string) => tokenFor(id, { issuer: "another-app" })],
+      ["a token meant for another app", (id: string) => tokenFor(id, { audience: "another-client" })],
+      ["an unsigned token", (id: string) => tokenFor(id, { algorithm: "none" }, "")],
+      ["a token for a user who does not exist", () => tokenFor(missingUserId)],
+    ])("rejects %s", async (_label, makeToken: (id: string) => string | undefined) => {
+      const { body } = await register();
+      const res = await me(makeToken(body.data.user.id));
       expect(res.status).toBe(401);
       expect(res.body).toEqual({ success: false, message: "Please log in to continue" });
     });
