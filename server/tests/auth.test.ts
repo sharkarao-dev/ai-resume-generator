@@ -6,7 +6,7 @@ import { env } from "../src/config/env.js";
 import { User } from "../src/models/user.model.js";
 import { useTestDatabase } from "./setup-db.js";
 
-const newUser = { name: "Demo Student", email: "demo@example.com", password: "password123" };
+const newUser = { name: "Demo Student", email: "demo@example.com", password: "Kettle-Orbit-73" };
 
 describe("authentication", () => {
   useTestDatabase();
@@ -108,6 +108,17 @@ describe("authentication", () => {
       expect(loggedEvents()).toEqual([
         expect.objectContaining({ event: "auth.rate_limited", path: "/api/auth/register" }),
       ]);
+    });
+
+    it.each([
+      ["a listed password", "password123", "This password is too common. Choose another."],
+      ["a listed word plus numbers", "Sunshine2026!", "This password is too common. Choose another."],
+      ["the email name", "demo-1234-xyz", "Password must not contain your name or email"],
+      ["part of the name", "MyStudentCard9", "Password must not contain your name or email"],
+    ])("rejects %s", async (_label, password, error) => {
+      const res = await register({ ...newUser, password });
+      expect(res.status).toBe(400);
+      expect(res.body.errors).toEqual([error]);
     });
 
     it("does not let someone register as an admin", async () => {
