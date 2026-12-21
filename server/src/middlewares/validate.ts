@@ -29,6 +29,20 @@ export function validateParams(schema: ZodType): RequestHandler {
 }
 
 /**
+ * Checks the query string, such as ?content=profile. Express 5 does not let the query be
+ * replaced, so handlers read it again; the check guarantees it is valid.
+ */
+export function validateQuery(schema: ZodType): RequestHandler {
+  return (req, _res, next) => {
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      throw new ValidationError(result.error.issues.map((issue) => issue.message));
+    }
+    next();
+  };
+}
+
+/**
  * A request whose body has passed validateBody. Use it only on routes that run
  * validateBody with the matching schema, which is what makes the type true.
  */

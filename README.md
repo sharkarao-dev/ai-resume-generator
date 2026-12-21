@@ -74,6 +74,19 @@ real users' data.
 Resume writing, analysis and tailoring share one AI allowance per user (`AI_RATE_LIMIT_MAX`).
 Each user can keep `JOB_ANALYSES_PER_USER_MAX` analyses.
 
+## PDF export
+
+`GET /api/pdf/resume/:id` downloads a complete resume as a PDF (FR009), built on the server
+with pdfmake. The layout is one column with standard headings (Summary, Skills, Experience,
+Projects, Education, Certifications, Languages) and real, selectable text, which applicant
+tracking systems read reliably. Saved AI content replaces the profile's summary, skills and
+bullet points where there is some; `?content=profile` leaves it out. A section heading or an
+entry's title never ends a page. Each user can download `PDF_RATE_LIMIT_MAX` PDFs per
+`PDF_RATE_LIMIT_WINDOW_MINUTES`.
+
+The bundled Roboto font covers Latin, Greek and Cyrillic letters, so text in other scripts,
+such as Urdu, does not show in the PDF.
+
 ## Security
 
 | Area | Measure |
@@ -88,6 +101,7 @@ Each user can keep `JOB_ANALYSES_PER_USER_MAX` analyses.
 | Input | Every field is validated, with length and count limits; unknown fields are dropped; links must be `http`/`https`, so they cannot run script |
 | Errors | Internal details are never sent to the client |
 | AI requests | One limit per user across all AI features (`AI_RATE_LIMIT_MAX`); key sent in a header, never in a URL or log; no contact details in prompts, including those in job descriptions; answers checked before use; logs record status and tokens, never content |
+| PDF export | pdfmake may not fetch web addresses and may read only its own font files; downloads are rate limited per user; file names are made only of letters, digits and dashes |
 | Logging | Failed logins and rate-limited requests are logged as JSON, with emails masked |
 | Headers | Helmet security headers; `Cache-Control: no-store`; CORS allows only the configured frontend address |
 | Proxies | `TRUST_PROXY` sets how many proxies to trust, so clients cannot fake their address to dodge rate limits |
@@ -149,6 +163,7 @@ downloads a MongoDB binary.
 | GET | `/api/jobs` | List the user's job analyses, newest first | Private |
 | GET | `/api/jobs/:id` | Get one of the user's job analyses | Private |
 | DELETE | `/api/jobs/:id` | Delete one of the user's job analyses | Private |
+| GET | `/api/pdf/resume/:id` | Download a resume as an ATS-friendly PDF (FR009) | Private |
 
 Private endpoints need the header `Authorization: Bearer <token>`.
 

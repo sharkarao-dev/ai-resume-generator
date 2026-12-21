@@ -552,6 +552,7 @@ export function buildOpenApiDocument() {
         name: "Resumes",
         description: "Resume profiles (FR003). Users can only reach their own resumes (NFR004).",
       },
+      { name: "PDF", description: "Resume download as an ATS-friendly PDF (FR009)." },
     ],
     components: {
       securitySchemes: {
@@ -1106,6 +1107,82 @@ export function buildOpenApiDocument() {
             400: error("The ID is malformed", "Validation failed"),
             401: unauthorized,
             404: analysisNotFound,
+          },
+        },
+      },
+      "/api/pdf/resume/{id}": {
+        parameters: [resumeIdParameter],
+        get: {
+          tags: ["PDF"],
+          summary: "Download a resume as a PDF (FR009)",
+          description:
+            "Builds the resume as a PDF in a single-column layout with standard section " +
+            "headings and real text, which applicant tracking systems read reliably. The resume " +
+            "must be complete (name, email, an education entry and a skill). Saved AI content " +
+            "replaces the profile's summary, skills and bullet points where there is some, " +
+            "unless `content=profile`. Downloads are limited per user by PDF_RATE_LIMIT_MAX. " +
+            "Swagger UI shows a download link for the file.",
+          operationId: "exportResumePdf",
+          security: bearer,
+          parameters: [
+            {
+              name: "content",
+              in: "query",
+              required: false,
+              description:
+                "`ai` (default) uses the AI content the user saved where there is some; " +
+                "`profile` uses the profile only.",
+              schema: { type: "string", enum: ["ai", "profile"], default: "ai" },
+            },
+          ],
+          responses: {
+            200: {
+              description: "The PDF file, named after the resume's title",
+              headers: {
+                "Content-Disposition": {
+                  description:
+                    "Tells the browser to download the file, e.g. `attachment; filename=Frontend-CV.pdf`",
+                  schema: { type: "string" },
+                },
+              },
+              content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
+            },
+            400: {
+              description: "The ID is malformed, or `content` is not `ai` or `profile`.",
+              content: {
+                "application/json": {
+                  schema: ref("ErrorResponse"),
+                  example: {
+                    success: false,
+                    message: "Validation failed",
+                    errors: ["Content can only be ai or profile"],
+                  },
+                },
+              },
+            },
+            401: unauthorized,
+            404: resumeNotFound,
+            422: {
+              description: "The resume is not complete yet. `errors` says what is missing.",
+              content: {
+                "application/json": {
+                  schema: ref("ErrorResponse"),
+                  example: {
+                    success: false,
+                    message: "Complete your resume before exporting it",
+                    errors: ["Missing: Email, At least one skill"],
+                  },
+                },
+              },
+            },
+            429: error(
+              "The user reached PDF_RATE_LIMIT_MAX downloads for this window",
+              "You have downloaded too many PDFs for now. Please try again in 10 minutes.",
+            ),
+            500: error(
+              "The PDF could not be built. Safe to retry.",
+              "The PDF could not be created. Please try again.",
+            ),
           },
         },
       },

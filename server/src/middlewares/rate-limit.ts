@@ -60,3 +60,25 @@ export function createAiLimiter() {
     },
   });
 }
+
+/**
+ * Limits PDF downloads for each user, because building a PDF takes server time. Counted per
+ * account, so it must run after authenticateUser.
+ */
+export function createPdfLimiter() {
+  const minutes = env.PDF_RATE_LIMIT_WINDOW_MINUTES;
+  return rateLimit({
+    windowMs: minutes * 60 * 1000,
+    limit: env.PDF_RATE_LIMIT_MAX,
+    keyGenerator: (req) => getAuthUser(req).id,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req) => {
+      logSecurityEvent("pdf.rate_limited", { path: req.originalUrl, userId: getAuthUser(req).id });
+      throw new AppError(
+        429,
+        `You have downloaded too many PDFs for now. Please try again in ${String(minutes)} minutes.`,
+      );
+    },
+  });
+}
