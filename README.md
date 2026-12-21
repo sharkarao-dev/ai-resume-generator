@@ -87,6 +87,18 @@ downloads a MongoDB binary.
 
 Private endpoints need the header `Authorization: Bearer <token>`.
 
+### Interactive docs
+
+With `API_DOCS_ENABLED=true`, the running server shows the full API at
+<http://localhost:4000/api/docs>, where each endpoint can be tried from the browser. To call a
+private endpoint there, log in, copy `data.token` from the response, press **Authorize** and
+paste it. The raw OpenAPI 3.1 document is at `/api/docs/openapi.json`.
+
+The document is built in `server/src/docs/openapi.ts`. Request bodies come from the same Zod
+schemas that validate requests, so validation changes reach the docs automatically. When you
+add or change an endpoint, update that file too: `tests/api-docs.test.ts` fails if a route is
+missing from the docs, documented but not served, or returns fields the docs do not list.
+
 ## Pull requests
 
 Each piece of work goes on its own branch with small commits, and is merged into `main`
