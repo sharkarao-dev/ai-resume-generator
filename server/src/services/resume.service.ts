@@ -1,7 +1,6 @@
 import { env } from "../config/env.js";
 import { Resume, type ResumeDocument } from "../models/resume.model.js";
 import { ConflictError, NotFoundError } from "../utils/errors.js";
-import { isObjectId } from "../utils/object-id.js";
 import type { ResumeInput } from "../validators/resume.validator.js";
 import { checkCompleteness } from "./resume-completeness.js";
 
@@ -25,8 +24,8 @@ function toResumeSummary(resume: ResumeDocument) {
   };
 }
 
+// Resume IDs are checked by the route (validateParams) before they reach the service.
 async function findOwned(userId: string, resumeId: string) {
-  if (!isObjectId(resumeId)) throw notFound();
   const resume = await Resume.findOne({ _id: resumeId, userId });
   if (!resume) throw notFound();
   return resume;
@@ -64,7 +63,6 @@ export async function updateResume(userId: string, resumeId: string, input: Resu
 }
 
 export async function deleteResume(userId: string, resumeId: string) {
-  if (!isObjectId(resumeId)) throw notFound();
   const { deletedCount } = await Resume.deleteOne({ _id: resumeId, userId });
   if (deletedCount === 0) throw notFound();
 }
