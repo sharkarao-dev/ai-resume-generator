@@ -8,8 +8,9 @@ The Islamia University of Bahawalpur.
 |---|---|
 | `Proposal/`, `SRS/`, `SDD/` | Submitted project documents |
 | `server/` | REST API (Node.js, Express, TypeScript, MongoDB) |
+| `client/` | Web app (React, Vite, TypeScript, Tailwind CSS) |
 
-## Run the server
+## Run the app
 
 You need Node.js 22 or later and Docker (or any MongoDB connection string). Run every
 command from the repository root: it is an npm workspace, so one install covers every
@@ -19,11 +20,40 @@ package and the root commands run each package's own scripts.
 docker compose up -d                    # start MongoDB
 npm install
 cp server/.env.example server/.env      # then set JWT_SECRET, as explained in the file
-npm run dev
+npm run dev                             # the API and the web app together
 ```
 
-With the example settings, the API runs at <http://localhost:4000/api>. Check it at
-`/api/health`.
+`npm run dev` starts both servers in one terminal and labels each line `[api]` or `[web]`.
+Ctrl+C stops both, and if one stops on its own the other is stopped too. To run just one,
+use `npm run dev:server` or `npm run dev:client`.
+
+With the example settings, the API runs at <http://localhost:4000/api> (check it at
+`/api/health`) and the web app at <http://localhost:5173>. The web app's development server
+passes every `/api` request on to the API, so both share one address in the browser.
+
+To try the built web app instead, run `npm run build -w client`, then
+`npm run preview -w client`: it serves the build on the same port, with the same `/api`
+forwarding.
+
+## Web app
+
+The web app covers accounts, the resume builder and AI writing:
+
+- **Accounts.** Sign up, log in, log out, and log out on all devices. Pages that need an
+  account send guests to the login page and back afterwards.
+- **Resume builder.** One page for personal details and links, education, experience,
+  projects, skills, certifications and languages. Entries can be added, reordered and
+  removed. A checklist shows what is still needed before AI writing and PDF export, and a
+  preview shows the resume as the PDF lays it out. Drafts can be saved at any time, and the
+  page asks before leaving with unsaved changes. On phones, the form and preview are tabs.
+- **AI writing.** Generate a summary, a skill order and bullet points, optionally for a
+  target role. Everything can be edited, reordered or regenerated one section at a time
+  before it is saved to the resume, and the preview shows the edits. Content made in demo
+  mode is labelled as such.
+
+The login token is kept in `sessionStorage`, so it lasts until the browser tab is closed and
+is not shared with other tabs. When the server rejects it, the app clears it and asks the
+user to log in again.
 
 ## Configuration
 
@@ -105,6 +135,7 @@ such as Urdu, does not show in the PDF.
 | Logging | Failed logins and rate-limited requests are logged as JSON, with emails masked |
 | Headers | Helmet security headers; `Cache-Control: no-store`; CORS allows only the configured frontend address |
 | Proxies | `TRUST_PROXY` sets how many proxies to trust, so clients cannot fake their address to dodge rate limits |
+| Web app | The built page carries a Content Security Policy that allows scripts, styles, images and API calls only from its own site; React escapes all text and no data is inserted as HTML; only `http`/`https` links become clickable, and they open with `noopener noreferrer`; after login, the app returns only to its own pages |
 
 Known limitations: logging out of a single device only discards the token in that browser,
 and ending the server side of a session means logging out everywhere (refresh tokens would
@@ -117,7 +148,7 @@ Supply-chain attacks often publish a hijacked version of a real package, which i
 caught within days. So this project follows two rules:
 
 - **Only versions at least 14 days old.** Add packages with
-  `npm run deps:add -- -w server <package>` (add `-D` for development tools), not
+  `npm run deps:add -- -w <server|client> <package>` (add `-D` for development tools), not
   `npm install <package>`. `-w` names the package that gets it, and is required. It installs
   the newest versions published at least 14 days ago, for the package and everything it
   pulls in.
@@ -125,7 +156,7 @@ caught within days. So this project follows two rules:
   the repository, so packages cannot run code while being installed. The tests download
   MongoDB on their first run instead.
 
-## Test the server
+## Test the app
 
 ```bash
 npm run check           # all four below, in order
@@ -135,11 +166,12 @@ npm run format:check    # Prettier; "npm run format" fixes formatting
 npm test
 ```
 
-Each runs in every package that has the script. To run one package only, add `-w server`,
-for example `npm test -w server`.
+Each runs in every package that has the script. To run one package only, add `-w server` or
+`-w client`, for example `npm test -w client`.
 
-Tests use a temporary in-memory MongoDB, so Docker and `.env` are not needed. The first run
-downloads a MongoDB binary.
+Server tests use a temporary in-memory MongoDB, so Docker and `.env` are not needed. The
+first run downloads a MongoDB binary. Web app tests render the real pages in a simulated
+browser (jsdom) with the API replaced by fixed answers, so they need no server.
 
 ## API
 
