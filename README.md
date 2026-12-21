@@ -31,6 +31,29 @@ Every setting is read from `server/.env`, and the code has no fallback values. T
 refuses to start if a setting is missing or invalid, and lists each problem. See
 `server/.env.example` for every setting and what it does.
 
+## AI resume writing
+
+`AI_PROVIDER` in `server/.env` chooses how content is written:
+
+- **`demo`** builds suggestions from the profile with fixed rules. It needs no key and sends
+  nothing outside the server, so it suits demonstrations and offline work.
+- **`gemini`** calls Google Gemini's REST API. Set `GEMINI_API_KEY` (create one at
+  <https://aistudio.google.com/apikey>) and `GEMINI_MODEL`.
+
+When Gemini is temporarily overloaded (HTTP 500 or 503), the server retries once after
+`AI_RETRY_DELAY_MS`, within the same `AI_TIMEOUT_MS`. It does not retry when the quota is used
+up (429), since retrying would use more of it.
+
+Generated content is returned for review and only saved when the user saves it. Before it is
+returned, the server removes skills that are not in the profile and bullet points with numbers
+that the entry does not contain, and says what it removed.
+
+**Privacy.** Only what writing needs is sent: headline, summary, education, experience,
+projects, skills and certification names. Name, email, phone, location and links are never
+sent. On Gemini's free tier, Google may use what is sent to improve its products and people may
+review it; keys linked to a Cloud billing account are excluded. Use a paid key or `demo` for
+real users' data.
+
 ## Security
 
 | Area | Measure |
@@ -44,6 +67,7 @@ refuses to start if a setting is missing or invalid, and lists each problem. See
 | Permissions | Admin-only routes use `authorizeAdmin`, which reads the role from the database and returns 403 to other users |
 | Input | Every field is validated, with length and count limits; unknown fields are dropped; links must be `http`/`https`, so they cannot run script |
 | Errors | Internal details are never sent to the client |
+| AI requests | Limited per user (`AI_RATE_LIMIT_MAX`); key sent in a header, never in a URL or log; no contact details in prompts; answers checked before use; logs record status and tokens, never content |
 | Logging | Failed logins and rate-limited requests are logged as JSON, with emails masked |
 | Headers | Helmet security headers; `Cache-Control: no-store`; CORS allows only the configured frontend address |
 | Proxies | `TRUST_PROXY` sets how many proxies to trust, so clients cannot fake their address to dodge rate limits |
@@ -97,6 +121,8 @@ downloads a MongoDB binary.
 | GET | `/api/resumes/:id` | Get one of the user's resumes | Private |
 | PUT | `/api/resumes/:id` | Replace one of the user's resume profiles | Private |
 | DELETE | `/api/resumes/:id` | Delete one of the user's resumes | Private |
+| PUT | `/api/resumes/:id/ai-content` | Save AI content after the user has reviewed and edited it (FR005) | Private |
+| POST | `/api/ai/generate-resume` | Generate a summary, skill order and bullet points for review (FR004) | Private |
 
 Private endpoints need the header `Authorization: Bearer <token>`.
 

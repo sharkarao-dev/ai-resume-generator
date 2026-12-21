@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { getAuthUser } from "../middlewares/auth.js";
 import * as resumeService from "../services/resume.service.js";
 import { sendSuccess } from "../utils/response.js";
+import type { AiContentInput } from "../validators/ai.validator.js";
 import type { ResumeInput } from "../validators/resume.validator.js";
 
 type WithId = Request<{ id: string }>;
@@ -31,4 +32,12 @@ export async function updateResume(req: WithIdAndBody, res: Response) {
 export async function deleteResume(req: WithId, res: Response) {
   await resumeService.deleteResume(getAuthUser(req).id, req.params.id);
   sendSuccess(res, "Resume deleted");
+}
+
+export async function saveAiContent(
+  req: Request<{ id: string }, unknown, AiContentInput>,
+  res: Response,
+) {
+  const resume = await resumeService.saveAiContent(getAuthUser(req).id, req.params.id, req.body);
+  sendSuccess(res, "AI content saved", { resume });
 }

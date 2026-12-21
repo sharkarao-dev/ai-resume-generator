@@ -1,5 +1,6 @@
 import { rateLimit } from "express-rate-limit";
 import { env } from "../config/env.js";
+import { getAuthUser } from "./auth.js";
 import { AppError } from "../utils/errors.js";
 import { logSecurityEvent } from "../utils/security-log.js";
 
@@ -35,5 +36,27 @@ export function createRegisterLimiter() {
     max: env.REGISTER_RATE_LIMIT_MAX,
     minutes: env.REGISTER_RATE_LIMIT_WINDOW_MINUTES,
     countSuccesses: true,
+  });
+}
+
+/**
+ * Limits AI requests for each user, because each one costs money and quota. Counted per
+ * account rather than per address, so it must run after authenticateUser.
+ */
+export function createAiLimiter() {
+  const minutes = env.AI_RATE_LIMIT_WINDOW_MINUTES;
+  return rateLimit({
+    windowMs: minutes * 60 * 1000,
+    limit: env.AI_RATE_LIMIT_MAX,
+    keyGenerator: (req) => getAuthUser(req).id,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req) => {
+      logSecurityEvent("ai.rate_limited", { path: req.originalUrl, userId: getAuthUser(req).id });
+      throw new AppError(
+        429,
+        `You have used all your AI requests for now. Please try again in ${minutes} minutes.`,
+      );
+    },
   });
 }

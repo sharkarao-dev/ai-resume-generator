@@ -271,13 +271,14 @@ describe("resume profiles (FR003, NFR004)", () => {
     it("keeps AI-generated content, which only the generation feature may change", async () => {
       const { token } = await signUp();
       const id = String((await as(token).create({ title: "CV" })).body.data.resume.id);
-      await Resume.updateOne({ _id: id }, { aiGeneratedContent: { summary: "Generated" } });
+      const saved = { summary: "Generated", skills: [], experience: [], projects: [] };
+      await Resume.updateOne({ _id: id }, { aiGeneratedContent: saved });
 
       const res = await as(token).update(id, {
         title: "CV v2",
         aiGeneratedContent: { summary: "Changed by client" },
       });
-      expect(res.body.data.resume.aiGeneratedContent).toEqual({ summary: "Generated" });
+      expect(res.body.data.resume.aiGeneratedContent).toEqual(saved);
     });
 
     it("validates like create and changes nothing on error", async () => {
