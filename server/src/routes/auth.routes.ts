@@ -11,6 +11,7 @@ export function createAuthRouter() {
   router.post("/register", createRegisterLimiter(), validateBody(registerSchema), authController.register);
   router.post("/login", createLoginLimiter(), validateBody(loginSchema), authController.login);
   router.get("/me", authenticateUser, authController.getCurrentUser);
+  router.post("/logout-all", authenticateUser, authController.logoutEverywhere);
 
   return router;
 }

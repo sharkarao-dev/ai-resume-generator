@@ -16,3 +16,8 @@ export async function login(req: Request, res: Response) {
 export function getCurrentUser(req: Request, res: Response) {
   sendSuccess(res, "Current user", { user: getAuthUser(req) });
 }
+
+export async function logoutEverywhere(req: Request, res: Response) {
+  await authService.logoutEverywhere(getAuthUser(req).id);
+  sendSuccess(res, "Logged out on all devices");
+}

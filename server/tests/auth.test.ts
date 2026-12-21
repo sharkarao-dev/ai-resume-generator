@@ -235,4 +235,30 @@ describe("authentication", () => {
     });
   });
 
+  describe("log out everywhere", () => {
+    const logoutAll = (token?: string) => {
+      const req = request(app).post("/api/auth/logout-all");
+      return token === undefined ? req : req.set("Authorization", `Bearer ${token}`);
+    };
+
+    it("ends every existing session, while a new login still works", async () => {
+      const first = (await register()).body.data.token;
+      const second = (await login({ email: newUser.email, password: newUser.password })).body
+        .data.token;
+
+      const res = await logoutAll(first);
+      expect(res.status).toBe(200);
+      expect(res.body.message).toBe("Logged out on all devices");
+
+      expect((await me(first)).status).toBe(401);
+      expect((await me(second)).status).toBe(401);
+
+      const fresh = await login({ email: newUser.email, password: newUser.password });
+      expect((await me(fresh.body.data.token)).status).toBe(200);
+    });
+
+    it("requires a login", async () => {
+      expect((await logoutAll()).status).toBe(401);
+    });
+  });
 });

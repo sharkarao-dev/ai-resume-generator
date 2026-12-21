@@ -61,3 +61,8 @@ export async function login(input: LoginInput, context: RequestContext = {}) {
   }
   return issueSession(user);
 }
+
+/** Makes every token issued to the user so far invalid, on all devices. */
+export async function logoutEverywhere(userId: string): Promise<void> {
+  await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
+}
