@@ -11,13 +11,14 @@ The Islamia University of Bahawalpur.
 
 ## Run the server
 
-You need Node.js 22 or later and Docker (or any MongoDB connection string).
+You need Node.js 22 or later and Docker (or any MongoDB connection string). Run every
+command from the repository root: it is an npm workspace, so one install covers every
+package and the root commands run each package's own scripts.
 
 ```bash
-docker compose up -d          # start MongoDB
-cd server
+docker compose up -d                    # start MongoDB
 npm install
-cp .env.example .env          # then set JWT_SECRET, as explained in the file
+cp server/.env.example server/.env      # then set JWT_SECRET, as explained in the file
 npm run dev
 ```
 
@@ -56,21 +57,27 @@ be served over HTTPS in any real deployment.
 Supply-chain attacks often publish a hijacked version of a real package, which is usually
 caught within days. So this project follows two rules:
 
-- **Only versions at least 14 days old.** Add packages with `npm run deps:add -- <package>`
-  (add `-D` for development tools), not `npm install <package>`. It installs the newest
-  versions published at least 14 days ago, for the package and everything it pulls in.
-- **No install scripts.** `server/.npmrc` sets `ignore-scripts=true`, so packages cannot
-  run code while being installed. The tests download MongoDB on their first run instead.
+- **Only versions at least 14 days old.** Add packages with
+  `npm run deps:add -- -w server <package>` (add `-D` for development tools), not
+  `npm install <package>`. `-w` names the package that gets it, and is required. It installs
+  the newest versions published at least 14 days ago, for the package and everything it
+  pulls in.
+- **No install scripts.** The root `.npmrc` sets `ignore-scripts=true` for every package in
+  the repository, so packages cannot run code while being installed. The tests download
+  MongoDB on their first run instead.
 
 ## Test the server
 
 ```bash
-cd server
+npm run check           # all four below, in order
 npm run typecheck
 npm run lint            # ESLint with type-aware rules
 npm run format:check    # Prettier; "npm run format" fixes formatting
 npm test
 ```
+
+Each runs in every package that has the script. To run one package only, add `-w server`,
+for example `npm test -w server`.
 
 Tests use a temporary in-memory MongoDB, so Docker and `.env` are not needed. The first run
 downloads a MongoDB binary.
