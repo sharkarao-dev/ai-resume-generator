@@ -113,7 +113,10 @@ export function descriptionLines(description: string | null | undefined): string
 
 // Helpers, so each text node is typed as a node and never mistaken for a string.
 const strong = (text: string): TextNode => ({ text, bold: true });
-const linked = (url: string, style = "link"): TextNode => ({ text: url, link: url, style });
+// Links are checked as http(s) when saved. Checked again here, so a link that reached the
+// database another way is printed as plain text and can never run anything when clicked.
+const linked = (url: string, style = "link"): TextNode =>
+  /^https?:\/\//i.test(url) ? { text: url, link: url, style } : { text: url, style };
 const styled = (text: string, style: string): TextNode => ({ text, style });
 
 /** The trimmed text, or undefined when there is none. */

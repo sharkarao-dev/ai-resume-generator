@@ -92,6 +92,22 @@ describe("PDF layout helpers", () => {
     expect(pdfFileName("a".repeat(200))).toBe(`${"a".repeat(60)}.pdf`);
   });
 
+  it("makes only web addresses clickable", () => {
+    const definition = buildResumePdf(
+      {
+        ...resume,
+        personalInfo: {
+          fullName: "A",
+          links: [{ url: "javascript:alert(1)" }, { url: "https://example.com" }],
+        },
+      },
+      null,
+    );
+    const contact = JSON.stringify(definition.content[1]);
+    expect(contact).toContain('{"text":"javascript:alert(1)","style":"link"}');
+    expect(contact).toContain('"link":"https://example.com"');
+  });
+
   it("sets the document title and author from the name", () => {
     expect(buildResumePdf(resume, null).info).toEqual({
       title: "Ayesha Khan – Resume",
@@ -187,7 +203,7 @@ describe("pdfmake access rules", () => {
   // so these show that a future change putting user text into an image cannot reach out.
   it("refuses to fetch web addresses", async () => {
     const doc = pdfmake.createPdf({ content: [{ image: "http://127.0.0.1:9/x.png" }] });
-    await expect(doc.getBuffer()).rejects.toThrow();
+    await expect(doc.getBuffer()).rejects.toThrow(/denied/);
   });
 
   it("refuses to read files other than the fonts", async () => {
