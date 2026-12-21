@@ -298,5 +298,46 @@ describe("API documentation", () => {
       expect(noToken.status).toBe(401);
       expect(problemsWith(noToken.body, documentedSchema("/api/auth/me", "get", 401))).toEqual([]);
     });
+
+    it("for PDF export", async () => {
+      const app = createApp();
+      const signedUp = await request(app)
+        .post("/api/auth/register")
+        .send({ ...user, email: "pdf-docs@example.com" });
+      const auth = { Authorization: `Bearer ${String(signedUp.body.data.token)}` };
+      const path = "/api/pdf/resume/{id}";
+      const documented = (
+        buildOpenApiDocument().paths[path] as {
+          get: { responses: Record<number, { content: Record<string, unknown> }> };
+        }
+      ).get.responses;
+
+      const draft = await request(app)
+        .post("/api/resumes")
+        .set(auth)
+        .send({ title: "Draft", personalInfo: { fullName: "Docs Check" } });
+      const draftId = String(draft.body.data.resume.id);
+      const incomplete = await request(app).get(`/api/pdf/resume/${draftId}`).set(auth);
+      expect(incomplete.status).toBe(422);
+      expect(problemsWith(incomplete.body, documentedSchema(path, "get", 422))).toEqual([]);
+
+      const invalid = await request(app).get(`/api/pdf/resume/${draftId}?content=x`).set(auth);
+      expect(invalid.status).toBe(400);
+      expect(problemsWith(invalid.body, documentedSchema(path, "get", 400))).toEqual([]);
+
+      const completed = await request(app)
+        .put(`/api/resumes/${draftId}`)
+        .set(auth)
+        .send({
+          title: "Draft",
+          personalInfo: { fullName: "Docs Check", email: "pdf-docs@example.com" },
+          education: [{ institution: "IUB", degree: "BS IT" }],
+          skills: ["Git"],
+        });
+      expect(completed.body).toMatchObject({ success: true });
+      const file = await request(app).get(`/api/pdf/resume/${draftId}`).set(auth);
+      expect(file.status).toBe(200);
+      expect(Object.keys(documented[200]?.content ?? {})).toEqual([file.headers["content-type"]]);
+    });
   });
 });
