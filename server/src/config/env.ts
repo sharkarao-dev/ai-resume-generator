@@ -11,6 +11,7 @@ const integer = (name: string, min: number, max: number) =>
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]),
   PORT: integer("PORT", 1, 65535),
+  TRUST_PROXY: integer("TRUST_PROXY", 0, 10),
   CLIENT_ORIGIN: z.url("CLIENT_ORIGIN must be a URL such as http://localhost:5173"),
   JSON_BODY_LIMIT: z.string().regex(/^\d+(b|kb|mb)$/, "JSON_BODY_LIMIT must look like 200kb"),
 

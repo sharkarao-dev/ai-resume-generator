@@ -9,6 +9,7 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       PORT: "4000",
+      TRUST_PROXY: "0",
       CLIENT_ORIGIN: "http://localhost:5173",
       JSON_BODY_LIMIT: "200kb",
       MONGODB_URI: "mongodb://unused-in-tests",

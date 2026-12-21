@@ -184,6 +184,17 @@ describe("authentication", () => {
       expect(res.status).toBe(400);
     });
 
+    it("cannot be bypassed by faking the client address", async () => {
+      for (let i = 0; i < 10; i++) {
+        await login({ email: newUser.email, password: "wrong" });
+      }
+      const res = await request(app)
+        .post("/api/auth/login")
+        .set("X-Forwarded-For", "203.0.113.99")
+        .send({ email: newUser.email, password: newUser.password });
+      expect(res.status).toBe(429);
+    });
+
     it("blocks further attempts after 10 failures", async () => {
       for (let i = 0; i < 10; i++) {
         expect((await login({ email: newUser.email, password: "wrong" })).status).toBe(401);
