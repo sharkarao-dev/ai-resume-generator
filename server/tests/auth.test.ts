@@ -38,6 +38,7 @@ describe("authentication", () => {
         id: expect.any(String),
         name: newUser.name,
         email: newUser.email,
+        role: "user",
       });
       expect((await me(res.body.data.token)).status).toBe(200);
     });
@@ -193,8 +194,13 @@ describe("authentication", () => {
     const missingUserId = "507f1f77bcf86cd799439011";
 
     // Valid in every way except the options each case overrides.
-    const tokenFor = (subject: string, options: jwt.SignOptions = {}, secret = env.JWT_SECRET) =>
-      jwt.sign({}, secret, {
+    const tokenFor = (
+      subject: string,
+      options: jwt.SignOptions = {},
+      secret = env.JWT_SECRET,
+      claims: object = { ver: 0 },
+    ) =>
+      jwt.sign(claims, secret, {
         subject,
         issuer: env.JWT_ISSUER,
         audience: env.JWT_AUDIENCE,
@@ -218,6 +224,9 @@ describe("authentication", () => {
       ["a token meant for another app", (id: string) => tokenFor(id, { audience: "another-client" })],
       ["an unsigned token", (id: string) => tokenFor(id, { algorithm: "none" }, "")],
       ["a token for a user who does not exist", () => tokenFor(missingUserId)],
+      ["a token with a malformed user ID", () => tokenFor("not-an-object-id")],
+      ["a token with an old version", (id: string) => tokenFor(id, {}, env.JWT_SECRET, { ver: -1 })],
+      ["a token with no version", (id: string) => tokenFor(id, {}, env.JWT_SECRET, {})],
     ])("rejects %s", async (_label, makeToken: (id: string) => string | undefined) => {
       const { body } = await register();
       const res = await me(makeToken(body.data.user.id));
@@ -225,4 +234,5 @@ describe("authentication", () => {
       expect(res.body).toEqual({ success: false, message: "Please log in to continue" });
     });
   });
+
 });

@@ -1,12 +1,38 @@
-import type { RequestHandler } from "express";
-import { UnauthorizedError } from "../utils/errors.js";
+import type { Request, RequestHandler } from "express";
+import { User } from "../models/user.model.js";
+import { ForbiddenError, UnauthorizedError } from "../utils/errors.js";
 import { readToken } from "../utils/token.js";
 
-/** Allows the request only with a valid "Authorization: Bearer <token>" header. */
-export const requireAuth: RequestHandler = (req, _res, next) => {
-  const [scheme, token] = (req.headers.authorization ?? "").split(" ");
-  const userId = scheme?.toLowerCase() === "bearer" && token ? readToken(token) : undefined;
-  if (!userId) throw new UnauthorizedError();
-  req.userId = userId;
+const BEARER_HEADER = /^Bearer\s+(\S+)$/i;
+const OBJECT_ID = /^[a-f\d]{24}$/i;
+
+/**
+ * Allows the request only if it carries a valid token for an account that still exists and
+ * has not been logged out everywhere since the token was issued. Sets req.user.
+ */
+export const authenticateUser: RequestHandler = async (req, _res, next) => {
+  const token = BEARER_HEADER.exec(req.headers.authorization ?? "")?.[1];
+  const claims = token ? readToken(token) : undefined;
+  // Checked before querying, so a malformed ID gets 401 rather than a database error.
+  if (!claims || !OBJECT_ID.test(claims.userId)) throw new UnauthorizedError();
+
+  const user = await User.findById(claims.userId).select("name email role tokenVersion").lean();
+  if (!user || user.tokenVersion !== claims.tokenVersion) throw new UnauthorizedError();
+
+  req.user = { id: String(user._id), name: user.name, email: user.email, role: user.role };
   next();
 };
+
+/** Allows only admins. Must run after authenticateUser. */
+export const authorizeAdmin: RequestHandler = (req, _res, next) => {
+  if (getAuthUser(req).role !== "admin") {
+    throw new ForbiddenError("You do not have permission to do this");
+  }
+  next();
+};
+
+/** The logged-in user. Throws if authenticateUser did not run, so a route cannot skip it. */
+export function getAuthUser(req: Request) {
+  if (!req.user) throw new UnauthorizedError();
+  return req.user;
+}

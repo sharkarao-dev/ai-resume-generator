@@ -7,6 +7,8 @@ const userSchema = new Schema(
     // Left out of query results unless a query asks for it explicitly.
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ["user", "admin"], default: "user", required: true },
+    // Copied into every token. Raising it makes all of the user's existing tokens invalid.
+    tokenVersion: { type: Number, default: 0, min: 0, required: true },
   },
   { timestamps: true },
 );

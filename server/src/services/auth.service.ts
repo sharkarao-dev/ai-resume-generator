@@ -9,10 +9,15 @@ export interface PublicUser {
   id: string;
   name: string;
   email: string;
+  role: "user" | "admin";
 }
 
 function toPublicUser(user: UserDocument): PublicUser {
-  return { id: user.id, name: user.name, email: user.email };
+  return { id: user.id, name: user.name, email: user.email, role: user.role };
+}
+
+function issueSession(user: UserDocument) {
+  return { user: toPublicUser(user), token: createToken(user.id, user.tokenVersion) };
 }
 
 function isDuplicateKeyError(error: unknown): boolean {
@@ -23,7 +28,7 @@ export async function register(input: RegisterInput) {
   const passwordHash = await hashPassword(input.password);
   try {
     const user = await User.create({ name: input.name, email: input.email, passwordHash });
-    return { user: toPublicUser(user), token: createToken(user.id) };
+    return issueSession(user);
   } catch (error) {
     // The unique index decides, so two simultaneous sign-ups cannot both succeed.
     if (isDuplicateKeyError(error)) {
@@ -54,12 +59,5 @@ export async function login(input: LoginInput, context: RequestContext = {}) {
     });
     throw new UnauthorizedError("Incorrect email or password");
   }
-  return { user: toPublicUser(user), token: createToken(user.id) };
-}
-
-/** Finds the account behind a token. The account may have been deleted since it was issued. */
-export async function getCurrentUser(userId: string): Promise<PublicUser> {
-  const user = await User.findById(userId);
-  if (!user) throw new UnauthorizedError();
-  return toPublicUser(user);
+  return issueSession(user);
 }
