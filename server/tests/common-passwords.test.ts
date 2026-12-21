@@ -4,12 +4,16 @@ import { containsPersonalInfo, isCommonPassword } from "../src/utils/common-pass
 describe("common password check", () => {
   it.each(["password", "PASSWORD", "12345678", "qwerty123", "Pakistan786", "letmein!!"])(
     "flags %s",
-    (password) => expect(isCommonPassword(password)).toBe(true),
+    (password) => {
+      expect(isCommonPassword(password)).toBe(true);
+    },
   );
 
   it.each(["Kettle-Orbit-73", "dragonfly-meadow", "2026Sunshine", "xxxxxxxx"])(
     "allows %s",
-    (password) => expect(isCommonPassword(password)).toBe(false),
+    (password) => {
+      expect(isCommonPassword(password)).toBe(false);
+    },
   );
 });
 

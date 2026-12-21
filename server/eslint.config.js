@@ -30,6 +30,26 @@ export default defineConfig(
     },
   },
 
+  // Mongoose schemas are defined with plain objects, as its documentation shows. This rule
+  // misreads Mongoose's types and reports every field, so it is off for models only.
+  {
+    files: ["src/models/**/*.ts"],
+    rules: { "@typescript-eslint/no-unsafe-class-instance-assignment": "off" },
+  },
+
+  // Test helpers such as supertest type response bodies as any, and mocks are often
+  // empty functions. These rules would add noise to tests without catching real bugs.
+  {
+    files: ["tests/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-non-null-assertion": "off",
+      "@typescript-eslint/no-empty-function": "off",
+    },
+  },
+
   // Plain JavaScript files are outside the TypeScript project.
   {
     files: ["**/*.js", "**/*.mjs"],
