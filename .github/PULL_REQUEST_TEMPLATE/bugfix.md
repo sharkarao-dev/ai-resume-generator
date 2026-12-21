@@ -27,7 +27,7 @@
 
 ## Testing
 
-- [ ] `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test` pass
+- [ ] `npm run check` passes from the repository root
 - [ ] Reproduced the bug before the fix and confirmed it is gone after, against the running app
 
 ## Related

@@ -33,14 +33,14 @@
 - [ ] All input is validated; unknown fields are dropped
 - [ ] Responses and logs contain no passwords, tokens or unnecessary personal data
 - [ ] New settings are in `.env.example`, with no fallback values in code
-- [ ] New packages added with `npm run deps:add` (versions at least 14 days old)
+- [ ] New packages added with `npm run deps:add -- -w <package>` (versions at least 14 days old)
 
 ## Testing
 
 - [ ] Unit tests for the business rules
 - [ ] API tests for success, invalid input, missing login and another user's data
 - [ ] Checked that the new tests fail when the behaviour they cover is broken
-- [ ] `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test` pass
+- [ ] `npm run check` passes from the repository root
 - [ ] Checked by hand against the running app (describe below)
 - [ ] New or changed endpoints documented in `server/src/docs/openapi.ts`
 

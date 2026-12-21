@@ -17,7 +17,7 @@
 |---|---|---|---|---|
 | | | | YYYY-MM-DD | |
 
-- [ ] Added with `npm run deps:add` (versions at least 14 days old)
+- [ ] Added with `npm run deps:add -- -w <package>` (versions at least 14 days old)
 - [ ] `npm audit` and `npm audit signatures` pass
 - [ ] No new install scripts (`ignore-scripts=true` still set)
 
@@ -28,7 +28,7 @@
 
 ## Testing
 
-- [ ] `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test` pass
+- [ ] `npm run check` passes from the repository root
 - [ ] Fresh install works: `npm ci` in a clean clone
 
 ## Settings

@@ -30,15 +30,12 @@ request" page's URL:
 
 ## Testing
 
-- [ ] `npm run typecheck`
-- [ ] `npm run lint`
-- [ ] `npm run format:check`
-- [ ] `npm test`
+- [ ] `npm run check` from the repository root (typecheck, lint, format check and tests)
 - [ ] Checked by hand against the running app (describe below)
 
 ## Checklist
 
 - [ ] No secrets, `.env` files or personal data committed
-- [ ] New packages added with `npm run deps:add` (versions at least 14 days old)
+- [ ] New packages added with `npm run deps:add -- -w <package>` (versions at least 14 days old)
 - [ ] README or docs updated if behaviour or setup changed
 - [ ] API docs (`server/src/docs/openapi.ts`) updated if an endpoint changed
