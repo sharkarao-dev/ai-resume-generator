@@ -1,10 +1,10 @@
 import type { Request, RequestHandler } from "express";
 import { User } from "../models/user.model.js";
 import { ForbiddenError, UnauthorizedError } from "../utils/errors.js";
+import { isObjectId } from "../utils/object-id.js";
 import { readToken } from "../utils/token.js";
 
 const BEARER_HEADER = /^Bearer\s+(\S+)$/i;
-const OBJECT_ID = /^[a-f\d]{24}$/i;
 
 /**
  * Allows the request only if it carries a valid token for an account that still exists and
@@ -14,7 +14,7 @@ export const authenticateUser: RequestHandler = async (req, _res, next) => {
   const token = BEARER_HEADER.exec(req.headers.authorization ?? "")?.[1];
   const claims = token ? readToken(token) : undefined;
   // Checked before querying, so a malformed ID gets 401 rather than a database error.
-  if (!claims || !OBJECT_ID.test(claims.userId)) throw new UnauthorizedError();
+  if (!claims || !isObjectId(claims.userId)) throw new UnauthorizedError();
 
   const user = await User.findById(claims.userId).select("name email role tokenVersion").lean();
   // Fails for a deleted account too, because user is then null.
