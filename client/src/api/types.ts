@@ -70,9 +70,14 @@ export interface Language {
   proficiency?: Proficiency;
 }
 
+/** How the PDF looks. Classic is the default. */
+export const TEMPLATES = ["classic", "modern", "compact"] as const;
+export type ResumeTemplate = (typeof TEMPLATES)[number];
+
 /** What the builder sends: the whole profile (PUT replaces it). */
 export interface ResumeInput {
   title: string;
+  template: ResumeTemplate;
   personalInfo: PersonalInfo;
   education: Education[];
   experience: Experience[];

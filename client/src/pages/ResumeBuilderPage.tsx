@@ -20,6 +20,7 @@ import { SelectField, TagInput, TextArea, TextField } from "../components/Fields
 import { EntryList, FormSection } from "../resume/EntryList";
 import { checkCompleteness, emptyResume, LIMITS, toInput, toPayload } from "../resume/resume-form";
 import { ResumePreview } from "../resume/ResumePreview";
+import { TemplatePicker } from "../resume/TemplatePicker";
 import { closeSnack, showError, showSuccess } from "../snackbar";
 
 const DESCRIPTION_HINT = "One point per line. Start lines with - to make a bulleted list.";
@@ -641,6 +642,17 @@ export function ResumeBuilderPage() {
             value={form.title}
             onChange={(event) => {
               setForm({ ...form, title: event.target.value });
+            }}
+          />
+        </FormSection>
+        <FormSection
+          title="Template"
+          description="How your PDF looks. The preview shows it, and you can change it at any time."
+        >
+          <TemplatePicker
+            value={form.template}
+            onChange={(template) => {
+              setForm({ ...form, template });
             }}
           />
         </FormSection>
