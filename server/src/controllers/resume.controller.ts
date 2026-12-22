@@ -39,7 +39,7 @@ export async function saveTemplate(
   res: Response,
 ) {
   const { id } = getAuthUser(req);
-  const resume = await resumeService.saveTemplate(id, req.params.id, req.body.template);
+  const resume = await resumeService.saveTemplate(id, req.params.id, req.body);
   sendSuccess(res, "Template saved", { resume });
 }
 

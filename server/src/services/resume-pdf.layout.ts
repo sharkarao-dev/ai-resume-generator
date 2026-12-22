@@ -1,9 +1,10 @@
-import type { ResumeTemplate } from "../validators/resume.validator.js";
+import type { ResumeColor, ResumeTemplate } from "../validators/resume.validator.js";
 import type { StoredAiContent, StoredEntry } from "./resume-ai-content.js";
 
 /** The resume fields the PDF shows. */
 export interface PdfResume {
   template?: ResumeTemplate | null;
+  color?: ResumeColor | null;
   personalInfo?: {
     fullName?: string | null;
     headline?: string | null;
@@ -48,25 +49,46 @@ export interface PdfResume {
   languages?: { name?: string | null; proficiency?: string | null }[];
 }
 
-// A small part of pdfmake's document format: only what this layout uses.
+// A small part of pdfmake's document format: only what these layouts use.
 interface TextNode {
   text: string | Text[];
   style?: string;
   link?: string;
   bold?: boolean;
+  preserveLeadingSpaces?: boolean;
+  margin?: number[];
 }
 type Text = string | TextNode;
+interface Stack {
+  stack: PdfNode[];
+  margin?: number[];
+  unbreakable?: boolean;
+}
+interface Canvas {
+  canvas: object[];
+  margin?: number[];
+}
 export type PdfNode =
   | Text
-  | { stack: PdfNode[]; margin?: number[]; unbreakable?: boolean }
+  | Stack
+  | Canvas
   | { ul: Text[]; style?: string; margin?: number[] }
-  | { canvas: object[]; margin?: number[] }
-  | { columns: (TextNode & { width?: string })[]; columnGap?: number };
+  | {
+      columns: ((TextNode | Stack | Canvas) & { width?: string | number })[];
+      columnGap?: number;
+      margin?: number[];
+    }
+  | {
+      table: { widths: string[]; body: (PdfNode & { fillColor?: string })[][] };
+      layout: object;
+      margin?: number[];
+    };
 
 export interface PdfDefinition {
   info: { title: string; author: string; creator: string };
   pageSize: "A4";
   pageMargins: number[];
+  background?: () => PdfNode;
   content: PdfNode[];
   styles: Record<string, object>;
   defaultStyle: object;
@@ -114,7 +136,7 @@ export function descriptionLines(description: string | null | undefined): string
 }
 
 // Helpers, so each text node is typed as a node and never mistaken for a string.
-const strong = (text: string): TextNode => ({ text, bold: true });
+const strong = (text: string): TextNode => ({ text, bold: true, style: "title" });
 // Links are checked as http(s) when saved. Checked again here, so a link that reached the
 // database another way is printed as plain text and can never run anything when clicked.
 const linked = (url: string, style = "link"): TextNode =>
@@ -127,97 +149,250 @@ const filled = (value: string | null | undefined) => (value?.trim() ? value.trim
 const present = (...parts: (string | null | undefined)[]) =>
   parts.filter((part): part is string => Boolean(part?.trim()));
 
-/** What differs between templates. The text and its order are the same in all of them. */
+/** The accent, and a pale tint of it that dark text stays readable on. */
+interface Palette {
+  accent: string;
+  tint: string;
+}
+
+// The web app's preview uses the same colours (client/src/resume/colors.ts).
+const PALETTES: Record<ResumeColor, Palette> = {
+  charcoal: { accent: "#2f343b", tint: "#eceef0" },
+  green: { accent: "#1d4d36", tint: "#e4efe8" },
+  navy: { accent: "#1f3b73", tint: "#e6ebf5" },
+  burgundy: { accent: "#7a1f3d", tint: "#f6e8ed" },
+  purple: { accent: "#4b2e83", tint: "#ede8f6" },
+  teal: { accent: "#0f5c66", tint: "#e2f0f1" },
+};
+
+interface Header {
+  name: string;
+  headline: string | undefined;
+  contact: Text[];
+}
+
+/** What differs between templates. The words and their order are the same in all of them. */
 interface Look {
-  /** Left and right, then top and bottom. */
-  margins: [number, number];
-  heading: (title: string) => PdfNode[];
-  /** Drawn between the contact details and the first section. */
-  headerRule?: PdfNode;
+  /** Left, top, right, bottom. */
+  margins: [number, number, number, number];
+  background?: () => PdfNode;
+  header: (header: Header) => PdfNode[];
+  heading: (title: string) => PdfNode;
+  skills: (skills: string[]) => PdfNode;
   entryGap: number;
   styles: Record<string, object>;
 }
 
-const A4_WIDTH = 595;
+const A4 = { width: 595.28, height: 841.89 };
 
-/** A heading in capitals over a thin line that runs from margin to margin. */
-const ruledHeading =
-  (sideMargin: number, after: number) =>
-  (title: string): PdfNode[] => [
-    { text: title.toUpperCase(), style: "heading" },
-    {
-      canvas: [
+/** The contact details on one line. */
+const contactLine = (contact: Text[]): TextNode => ({
+  text: contact.flatMap((item, index) => (index > 0 ? ["  |  ", item] : [item])),
+  style: "contact",
+});
+
+const nameAndHeadline = ({ name, headline }: Header): TextNode[] => [
+  { text: name, style: "name" },
+  ...(headline ? [styled(headline, "headline")] : []),
+];
+
+/** A table with no lines or padding: a box that can be filled with colour. */
+const PLAIN_BOX = {
+  hLineWidth: () => 0,
+  vLineWidth: () => 0,
+  paddingLeft: () => 0,
+  paddingRight: () => 0,
+  paddingTop: () => 0,
+  paddingBottom: () => 0,
+};
+
+/** Centred name, with headings in capitals over a coloured line. */
+function classic({ accent }: Palette): Look {
+  const side = 42;
+  return {
+    margins: [side, 38, side, 38],
+    header: (header) => [
+      ...nameAndHeadline(header),
+      ...(header.contact.length > 0 ? [contactLine(header.contact)] : []),
+    ],
+    heading: (title) => ({
+      stack: [
+        { text: title.toUpperCase(), style: "heading" },
         {
-          type: "line",
-          x1: 0,
-          y1: 0,
-          x2: A4_WIDTH - 2 * sideMargin,
-          y2: 0,
-          lineWidth: 0.5,
-          lineColor: "#999",
+          canvas: [
+            {
+              type: "line",
+              x1: 0,
+              y1: 0,
+              x2: A4.width - 2 * side,
+              y2: 0,
+              lineWidth: 1,
+              lineColor: accent,
+            },
+          ],
+          margin: [0, 2, 0, 4],
         },
       ],
-      margin: [0, 2, 0, after],
-    },
-  ];
-
-const MODERN_GREEN = "#1d4d36";
-
-// The web app's preview uses the same looks (client/src/resume/ResumePreview.tsx).
-const LOOKS: Record<ResumeTemplate, Look> = {
-  classic: {
-    margins: [40, 36],
-    heading: ruledHeading(40, 4),
+    }),
+    skills: (skills) => styled(skills.join(", "), "body"),
     entryGap: 6,
     styles: {
-      name: { fontSize: 18, bold: true },
-      headline: { fontSize: 11, color: "#333", margin: [0, 2, 0, 0] },
-      contact: { fontSize: 9, color: "#333", margin: [0, 4, 0, 0] },
-      heading: { fontSize: 10.5, bold: true, margin: [0, 12, 0, 0] },
-      entryTitle: { fontSize: 10 },
-      dates: { fontSize: 9, color: "#333" },
-      detail: { fontSize: 9, color: "#333", margin: [0, 1, 0, 0] },
-      link: { fontSize: 9, color: "#1a4f8b" },
-      body: { fontSize: 10, lineHeight: 1.2, margin: [0, 2, 0, 0] },
-    },
-  },
-  modern: {
-    margins: [46, 42],
-    heading: (title) => [{ text: title, style: "heading" }],
-    headerRule: {
-      canvas: [{ type: "rect", x: 0, y: 0, w: A4_WIDTH - 2 * 46, h: 2.5, color: MODERN_GREEN }],
-      margin: [0, 10, 0, 0],
-    },
-    entryGap: 8,
-    styles: {
-      name: { fontSize: 25, bold: true, color: MODERN_GREEN },
-      headline: { fontSize: 12.5, color: "#333", margin: [0, 2, 0, 0] },
-      contact: { fontSize: 9, color: "#333", margin: [0, 5, 0, 0] },
-      heading: { fontSize: 13, bold: true, color: MODERN_GREEN, margin: [0, 14, 0, 2] },
+      name: { fontSize: 22, bold: true, color: accent, alignment: "center" },
+      headline: { fontSize: 11, color: "#333", alignment: "center", margin: [0, 2, 0, 0] },
+      contact: { fontSize: 9, color: "#333", alignment: "center", margin: [0, 4, 0, 0] },
+      contactLink: { color: accent },
+      heading: {
+        fontSize: 11,
+        bold: true,
+        color: accent,
+        characterSpacing: 0.6,
+        margin: [0, 13, 0, 0],
+      },
+      title: { color: "#111" },
       entryTitle: { fontSize: 10.5 },
-      dates: { fontSize: 9, color: "#333" },
-      detail: { fontSize: 9, color: "#333", margin: [0, 1, 0, 0] },
-      link: { fontSize: 9, color: MODERN_GREEN },
-      body: { fontSize: 10, lineHeight: 1.25, margin: [0, 2, 0, 0] },
+      dates: { fontSize: 9, color: "#444" },
+      detail: { fontSize: 9, color: "#444", margin: [0, 1, 0, 0] },
+      link: { fontSize: 9, color: accent },
+      body: { markerColor: accent, fontSize: 10, lineHeight: 1.2, margin: [0, 2, 0, 0] },
     },
-  },
-  compact: {
-    margins: [34, 28],
-    heading: ruledHeading(34, 2),
-    entryGap: 3,
+  };
+}
+
+/** Splits skills into rows that fit the page, by a generous estimate of their width. */
+export function skillRows(skills: string[], width: number, fontSize: number): string[][] {
+  const rows: string[][] = [];
+  let used = Infinity;
+  for (const skill of skills) {
+    // About 0.58 em a letter, and 4 letters' worth of space in and around each skill.
+    const needed = (skill.length + 4) * 0.58 * fontSize;
+    if (used + needed > width) {
+      rows.push([]);
+      used = 0;
+    }
+    rows.at(-1)?.push(skill);
+    used += needed;
+  }
+  return rows;
+}
+
+/** The name on a band of colour across the page, and each skill highlighted. */
+function modern({ accent, tint }: Palette): Look {
+  const side = 44;
+  const top = 40;
+  return {
+    margins: [side, top, side, top],
+    header: (header) => [
+      {
+        // Drawn over the page's margins, so the colour reaches its edges.
+        margin: [-side, -top, -side, 0],
+        layout: PLAIN_BOX,
+        table: {
+          widths: ["*"],
+          body: [
+            [
+              {
+                fillColor: accent,
+                margin: [side, 30, side, 24],
+                stack: [
+                  ...nameAndHeadline(header),
+                  ...(header.contact.length > 0 ? [contactLine(header.contact)] : []),
+                ],
+              },
+            ],
+          ],
+        },
+      },
+    ],
+    heading: (title) => ({
+      columns: [
+        { width: 26, canvas: [{ type: "rect", x: 0, y: 6, w: 18, h: 4, color: accent }] },
+        { text: title, style: "heading" },
+      ],
+      margin: [0, 15, 0, 3],
+    }),
+    skills: (skills) => ({
+      stack: skillRows(skills, A4.width - 2 * side, 10).map((row) => ({
+        // The wider gaps between skills are taller too, which centres the text in its colour.
+        text: row.flatMap((skill, index) => [
+          ...(index > 0 ? [styled(" ", "skillGap")] : []),
+          { ...styled(`\u00a0\u00a0${skill}\u00a0\u00a0`, "skill"), preserveLeadingSpaces: true },
+        ]),
+        preserveLeadingSpaces: true,
+        margin: [0, 2, 0, 2],
+      })),
+    }),
+    entryGap: 9,
     styles: {
-      name: { fontSize: 16, bold: true, alignment: "center" },
-      headline: { fontSize: 10, color: "#333", alignment: "center", margin: [0, 1, 0, 0] },
-      contact: { fontSize: 8.5, color: "#333", alignment: "center", margin: [0, 2, 0, 0] },
-      heading: { fontSize: 9.5, bold: true, margin: [0, 7, 0, 0] },
-      entryTitle: { fontSize: 9 },
-      dates: { fontSize: 8.5, color: "#333" },
-      detail: { fontSize: 8.5, color: "#333" },
-      link: { fontSize: 8.5, color: "#1a4f8b" },
-      body: { fontSize: 9, lineHeight: 1.1, margin: [0, 1, 0, 0] },
+      name: { fontSize: 30, bold: true, color: "#fff" },
+      headline: { fontSize: 12.5, color: "#fff", margin: [0, 2, 0, 0] },
+      contact: { fontSize: 9, color: "#fff", margin: [0, 8, 0, 0] },
+      contactLink: { color: "#fff" },
+      heading: { fontSize: 14, bold: true, color: accent },
+      skill: { fontSize: 10, color: accent, background: tint },
+      skillGap: { fontSize: 13 },
+      title: { color: accent },
+      entryTitle: { fontSize: 10.5 },
+      dates: { fontSize: 9, bold: true, color: accent },
+      detail: { fontSize: 9, color: "#444", margin: [0, 1, 0, 0] },
+      link: { fontSize: 9, color: accent },
+      body: { markerColor: accent, fontSize: 10, lineHeight: 1.25, margin: [0, 2, 0, 0] },
     },
-  },
-};
+  };
+}
+
+/** A stripe of colour down every page, shaded headings and small text, to fit the most. */
+function compact({ accent, tint }: Palette): Look {
+  return {
+    margins: [46, 28, 34, 28],
+    background: () => ({
+      canvas: [{ type: "rect", x: 0, y: 0, w: 16, h: Math.floor(A4.height), color: accent }],
+    }),
+    header: (header) => [
+      {
+        columns: [
+          { stack: nameAndHeadline(header) },
+          {
+            width: 200,
+            stack: header.contact.map((item) => ({ text: [item], style: "contact" })),
+          },
+        ],
+        columnGap: 12,
+      },
+    ],
+    heading: (title) => ({
+      margin: [0, 8, 0, 2],
+      layout: {
+        ...PLAIN_BOX,
+        vLineWidth: (index: number) => (index === 0 ? 3 : 0),
+        vLineColor: () => accent,
+        paddingLeft: () => 7,
+        paddingTop: () => 2.5,
+        paddingBottom: () => 2.5,
+      },
+      table: {
+        widths: ["*"],
+        body: [[{ text: title.toUpperCase(), style: "heading", fillColor: tint }]],
+      },
+    }),
+    skills: (skills) => styled(skills.join("\u00a0\u00a0•  "), "body"),
+    entryGap: 4,
+    styles: {
+      name: { fontSize: 21, bold: true, color: accent },
+      headline: { fontSize: 10, color: "#333" },
+      contact: { fontSize: 8.5, color: "#333", alignment: "right" },
+      contactLink: { color: accent },
+      heading: { fontSize: 9.5, bold: true, color: accent, characterSpacing: 0.5 },
+      title: { color: "#111" },
+      entryTitle: { fontSize: 9.5 },
+      dates: { fontSize: 8.5, color: accent },
+      detail: { fontSize: 8.5, color: "#444" },
+      link: { fontSize: 8.5, color: accent },
+      body: { markerColor: accent, fontSize: 9, lineHeight: 1.12, margin: [0, 1.5, 0, 0] },
+    },
+  };
+}
+
+const LOOKS: Record<ResumeTemplate, (palette: Palette) => Look> = { classic, modern, compact };
 
 /** A line with the entry's title on the left and its dates on the right. */
 function entryTitle(left: Text[], dates: string): PdfNode {
@@ -238,7 +413,8 @@ function entry(title: PdfNode, details: PdfNode[], lines: string[]): Entry {
   const [first, ...others] = lines;
   return {
     head: [title, ...details, { ul: [first ?? ""], style: "body", margin: [0, 1, 0, 0] }],
-    rest: [{ ul: others, style: "body" }],
+    // No margin, so the first two points are as close as the rest.
+    rest: [{ ul: others, style: "body", margin: [0, 0, 0, 0] }],
   };
 }
 
@@ -255,7 +431,7 @@ function aiBullets(entries: StoredEntry[] | undefined, index: number): string[] 
 function section(look: Look, title: string, entries: Entry[]): PdfNode[] {
   return entries.map((item, index) => ({
     stack: [
-      { stack: [...(index === 0 ? look.heading(title) : []), ...item.head], unbreakable: true },
+      { stack: [...(index === 0 ? [look.heading(title)] : []), ...item.head], unbreakable: true },
       ...item.rest,
     ],
     margin: [0, 0, 0, index === entries.length - 1 ? 0 : look.entryGap],
@@ -267,9 +443,9 @@ const paragraph = (text: string | undefined): Entry[] =>
   text ? [{ head: [styled(text, "body")], rest: [] }] : [];
 
 /**
- * Builds the PDF for a resume (FR009) in the template it uses. Every layout is a single column with standard section
- * headings and real text, which applicant tracking systems read reliably (SDD 3.x: simple
- * ATS-friendly layout). With AI content, the saved summary, skills and bullet points replace
+ * Builds the PDF for a resume (FR009) in the template and colour it uses. Every section is a
+ * single column with a standard heading and real text, which applicant tracking systems read
+ * reliably (SDD 3.x: simple ATS-friendly layout). With AI content, the saved summary, skills and bullet points replace
  * the profile's; anything without saved AI content comes from the profile.
  *
  * Content must already be reconciled with the profile, so AI bullets match their entries.
@@ -280,20 +456,15 @@ export function buildResumePdf(
 ): PdfDefinition {
   const info = resume.personalInfo ?? {};
   const name = filled(info.fullName) ?? "Resume";
-  const look = LOOKS[resume.template ?? "classic"];
-  const [side, end] = look.margins;
+  const look = LOOKS[resume.template ?? "classic"](PALETTES[resume.color ?? "charcoal"]);
 
-  const contact: Text[] = [];
-  for (const item of present(info.email, info.phone, info.location)) {
-    if (contact.length > 0) contact.push("  |  ");
-    contact.push(item);
-  }
-  for (const link of info.links ?? []) {
-    if (!link.url) continue;
-    if (contact.length > 0) contact.push("  |  ");
+  const contact: Text[] = [
+    ...present(info.email, info.phone, info.location),
     // The URL is printed in full, because an ATS reads the text, not the link behind it.
-    contact.push(linked(link.url));
-  }
+    ...present(...(info.links ?? []).map((link) => link.url)).map((url) =>
+      linked(url, "contactLink"),
+    ),
+  ];
 
   const summary = filled(ai?.summary) ?? filled(info.summary);
   const skills = ai?.skills && ai.skills.length > 0 ? ai.skills : (resume.skills ?? []);
@@ -359,14 +530,16 @@ export function buildResumePdf(
   return {
     info: { title: `${name} – Resume`, author: name, creator: "Resuway" },
     pageSize: "A4",
-    pageMargins: [side, end, side, end],
+    pageMargins: look.margins,
+    ...(look.background && { background: look.background }),
     content: [
-      { text: name, style: "name" },
-      ...(info.headline ? [{ text: info.headline, style: "headline" }] : []),
-      ...(contact.length > 0 ? [{ text: contact, style: "contact" }] : []),
-      ...(look.headerRule ? [look.headerRule] : []),
+      ...look.header({ name, headline: filled(info.headline), contact }),
       ...section(look, "Summary", paragraph(summary)),
-      ...section(look, "Skills", paragraph(skills.join(", "))),
+      ...section(
+        look,
+        "Skills",
+        skills.length > 0 ? [{ head: [look.skills(skills)], rest: [] }] : [],
+      ),
       ...section(look, "Experience", experience),
       ...section(look, "Projects", projects),
       ...section(look, "Education", education),

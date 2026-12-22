@@ -121,6 +121,7 @@ const resume = {
     "id",
     "title",
     "template",
+    "color",
     "personalInfo",
     "education",
     "experience",
@@ -816,7 +817,7 @@ export function buildOpenApiDocument() {
         parameters: [resumeIdParameter],
         put: {
           tags: ["Resumes"],
-          summary: "Choose the resume's template (FR009)",
+          summary: "Choose the resume's template and color (FR009)",
           operationId: "saveTemplate",
           description:
             "Changes how the PDF looks and nothing else. Every template is one column with " +
@@ -827,7 +828,7 @@ export function buildOpenApiDocument() {
             content: {
               "application/json": {
                 schema: ref("TemplateRequest"),
-                example: { template: "modern" },
+                example: { template: "modern", color: "navy" },
               },
             },
           },

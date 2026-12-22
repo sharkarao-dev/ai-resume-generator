@@ -17,6 +17,14 @@ export const RESUME_LIMITS = {
 export const RESUME_TEMPLATES = ["classic", "modern", "compact"] as const;
 export type ResumeTemplate = (typeof RESUME_TEMPLATES)[number];
 
+/** The accent colour, which works with every template. */
+export const RESUME_COLORS = ["charcoal", "green", "navy", "burgundy", "purple", "teal"] as const;
+export type ResumeColor = (typeof RESUME_COLORS)[number];
+
+const color = z.enum(RESUME_COLORS, {
+  error: "Color must be charcoal, green, navy, burgundy, purple or teal",
+});
+
 const template = z.enum(RESUME_TEMPLATES, {
   error: "Template must be classic, modern or compact",
 });
@@ -168,8 +176,9 @@ const language = z.object({
  */
 export const resumeSchema = z.object({
   title: requiredText("Title", RESUME_LIMITS.title),
-  // Left out, a new resume is classic and an existing one keeps its template.
+  // Left out, a new resume is classic in charcoal and an existing one keeps its look.
   template: template.optional(),
+  color: color.optional(),
   personalInfo: personalInfo.prefault({}),
   education: list(education, "Education", RESUME_LIMITS.entries),
   experience: list(experience, "Experience", RESUME_LIMITS.entries),
@@ -185,7 +194,7 @@ export const resumeSchema = z.object({
 export type ResumeInput = z.infer<typeof resumeSchema>;
 
 /** PUT /api/resumes/:id/template */
-export const templateSchema = z.object({ template });
+export const templateSchema = z.object({ template, color });
 
 export type TemplateInput = z.infer<typeof templateSchema>;
 
