@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { aiContentSchema, generateResumeSchema } from "../validators/ai.validator.js";
 import { loginSchema, registerSchema } from "../validators/auth.validator.js";
-import { analyzeJobSchema, matchJobSchema, tailorJobSchema } from "../validators/job.validator.js";
+import {
+  analyzeJobSchema,
+  matchJobSchema,
+  tailoredResumeSchema,
+  tailorJobSchema,
+} from "../validators/job.validator.js";
 import { resumeSchema } from "../validators/resume.validator.js";
 
 /**
@@ -73,6 +78,18 @@ const completeness = {
 
 const timestamp = { type: "string", format: "date-time" };
 
+const tailoredFor = {
+  type: ["object", "null"],
+  description:
+    "The job this resume was copied and tailored for (POST /api/jobs/tailored-resume). null " +
+    "for every other resume. Stays if the job analysis is deleted.",
+  properties: {
+    analysisId: { type: "string" },
+    jobTitle: { type: ["string", "null"], example: "Junior Frontend Developer" },
+  },
+  required: ["analysisId", "jobTitle"],
+};
+
 /** A stored resume: the request fields, always present in a response, plus server fields. */
 const resume = {
   type: "object",
@@ -95,6 +112,7 @@ const resume = {
       },
       required: ["skills", "experience", "projects"],
     },
+    tailoredFor,
     completeness: ref("Completeness"),
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -110,6 +128,7 @@ const resume = {
     "certifications",
     "languages",
     "aiGeneratedContent",
+    "tailoredFor",
     "completeness",
     "createdAt",
     "updatedAt",
@@ -334,10 +353,11 @@ const resumeSummary = {
     title: { type: "string" },
     fullName: { type: ["string", "null"] },
     completeness: ref("Completeness"),
+    tailoredFor,
     createdAt: timestamp,
     updatedAt: timestamp,
   },
-  required: ["id", "title", "fullName", "completeness", "createdAt", "updatedAt"],
+  required: ["id", "title", "fullName", "completeness", "tailoredFor", "createdAt", "updatedAt"],
 };
 const emptyObject = { type: "object", additionalProperties: false };
 
@@ -592,6 +612,7 @@ export function buildOpenApiDocument() {
         AnalyzeJobRequest: jsonSchema(analyzeJobSchema),
         MatchJobRequest: jsonSchema(matchJobSchema),
         TailorJobRequest: jsonSchema(tailorJobSchema),
+        TailoredResumeRequest: jsonSchema(tailoredResumeSchema),
         JobRequirements: jobRequirements,
         ScoreFeedback: scoreFeedback,
         JobAnalysis: jobAnalysis,
@@ -1080,6 +1101,61 @@ export function buildOpenApiDocument() {
               "Job analyses",
             ),
             401: unauthorized,
+          },
+        },
+      },
+      "/api/jobs/tailored-resume": {
+        post: {
+          tags: ["Jobs"],
+          summary: "Save tailored content as a new resume (FR008)",
+          operationId: "createTailoredResume",
+          description:
+            "Copies one of the user's resumes with the content they reviewed for a job. The " +
+            "original resume is not changed. The job is matched with the new resume, so its " +
+            "score is of the tailored version. Skills must be in the profile and indexes must " +
+            "point at existing entries. Counts towards RESUMES_PER_USER_MAX. Does not call the " +
+            "AI service.",
+          security: bearer,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: ref("TailoredResumeRequest"),
+                example: {
+                  analysisId: "6765f2d4a1b2c3d4e5f60720",
+                  resumeId: "6765f2d4a1b2c3d4e5f60719",
+                  title: "Frontend CV - Junior Frontend Developer",
+                  content: {
+                    targetRole: "Junior Frontend Developer",
+                    summary: "Final-year BSIT student who builds web apps with React.",
+                    skills: ["React", "Node.js"],
+                    experience: [{ index: 0, bullets: ["Built React components."] }],
+                    projects: [],
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            201: ok(
+              "The new resume, and the job with its new score",
+              {
+                type: "object",
+                properties: { resume: ref("Resume"), analysis: ref("JobAnalysis") },
+                required: ["resume", "analysis"],
+              },
+              "Tailored resume created",
+            ),
+            400: validationError,
+            401: unauthorized,
+            404: error(
+              "The analysis or the resume does not belong to the user.",
+              "Job analysis not found",
+            ),
+            409: error(
+              "The user already has RESUMES_PER_USER_MAX resumes",
+              "You can keep at most 20 resumes. Delete one to create another.",
+            ),
           },
         },
       },

@@ -45,6 +45,11 @@ const certification = new Schema(
 
 const language = new Schema({ name: String, proficiency: String }, options);
 
+const tailoredFor = new Schema(
+  { analysisId: { type: Schema.Types.ObjectId, ref: "JobAnalysis" }, jobTitle: String },
+  options,
+);
+
 const resumeSchema = new Schema(
   {
     // Every query includes the owner, so users only ever reach their own resumes (NFR004).
@@ -67,6 +72,9 @@ const resumeSchema = new Schema(
     languages: [language],
     // Written by the AI generation feature (PR 4), never directly by clients.
     aiGeneratedContent: { type: Schema.Types.Mixed, default: null },
+    // The job this resume was copied and tailored for. The title is kept here, so the label
+    // stays if the job analysis is deleted. null for every other resume.
+    tailoredFor: { type: tailoredFor, default: null },
   },
   { timestamps: true },
 );

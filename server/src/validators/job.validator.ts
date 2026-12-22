@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { aiContentSchema } from "./ai.validator.js";
 import { objectId } from "./common.validator.js";
+import { resumeSchema } from "./resume.validator.js";
 
 /**
  * Limits on job descriptions (SRS NFR009, UC004 exceptions; SDD: length limits control AI
@@ -63,6 +65,16 @@ export type MatchJobInput = z.infer<typeof matchJobSchema>;
 export const tailorJobSchema = z.object({ analysisId: objectId("Analysis ID") });
 
 export type TailorJobInput = z.infer<typeof tailorJobSchema>;
+
+/** POST /api/jobs/tailored-resume: a copy of a resume with the reviewed content for a job. */
+export const tailoredResumeSchema = z.object({
+  analysisId: objectId("Analysis ID"),
+  resumeId: objectId("Resume ID"),
+  title: resumeSchema.shape.title,
+  content: aiContentSchema,
+});
+
+export type TailoredResumeInput = z.infer<typeof tailoredResumeSchema>;
 
 /** /api/jobs/:id */
 export const analysisIdParams = z.object({ id: objectId("Analysis ID") });

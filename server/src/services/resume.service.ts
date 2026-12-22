@@ -1,3 +1,4 @@
+import type { Types } from "mongoose";
 import { env } from "../config/env.js";
 import { Resume, type ResumeDocument } from "../models/resume.model.js";
 import { ConflictError, NotFoundError, ValidationError } from "../utils/errors.js";
@@ -26,6 +27,7 @@ function toResumeSummary(resume: ResumeDocument) {
     title: resume.title,
     fullName: resume.personalInfo?.fullName ?? null,
     completeness: checkCompleteness(resume),
+    tailoredFor: resume.tailoredFor ?? null,
     createdAt: resume.createdAt,
     updatedAt: resume.updatedAt,
   };
@@ -48,7 +50,7 @@ export async function getResume(userId: string, resumeId: string) {
   return toResumeResponse(await findOwnedResume(userId, resumeId));
 }
 
-export async function createResume(userId: string, input: ResumeInput) {
+async function checkResumeLimit(userId: string) {
   // Two simultaneous requests could both pass this check; the limit guards against abuse,
   // so going over by one is acceptable.
   const count = await Resume.countDocuments({ userId });
@@ -57,8 +59,42 @@ export async function createResume(userId: string, input: ResumeInput) {
       `You can keep at most ${String(env.RESUMES_PER_USER_MAX)} resumes. Delete one to create another.`,
     );
   }
+}
+
+export async function createResume(userId: string, input: ResumeInput) {
+  await checkResumeLimit(userId);
   const resume = await Resume.create({ ...input, userId });
   return toResumeResponse(resume);
+}
+
+/**
+ * Copies one of the user's resumes for a job, with the content they reviewed for it (FR008).
+ * The original is not changed, so one resume can be tailored for any number of jobs.
+ */
+export async function copyResumeForJob(
+  userId: string,
+  resumeId: string,
+  copy: {
+    title: string;
+    content: AiContentInput;
+    tailoredFor: { analysisId: Types.ObjectId; jobTitle: string | null };
+  },
+) {
+  const source = await findOwnedResume(userId, resumeId);
+  const problems = aiContentProblems(copy.content, source);
+  if (problems.length > 0) throw new ValidationError(problems);
+  await checkResumeLimit(userId);
+
+  // Everything the user filled in, but nothing that belongs to the original document.
+  const { _id, __v, createdAt: _created, updatedAt: _updated, ...profile } = source.toObject();
+  const resume = await Resume.create({
+    ...profile,
+    userId,
+    title: copy.title,
+    aiGeneratedContent: toStoredAiContent(copy.content, source),
+    tailoredFor: copy.tailoredFor,
+  });
+  return { document: resume, response: toResumeResponse(resume) };
 }
 
 /**
