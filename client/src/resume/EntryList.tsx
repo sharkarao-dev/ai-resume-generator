@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "../components/Button";
+import { Icon } from "../components/Icon";
 
 /** A section's list of entries, such as jobs, with buttons to add, reorder and remove them. */
 export function EntryList<T>({
@@ -38,7 +39,7 @@ export function EntryList<T>({
               <p className="font-semibold text-ink">
                 {noun.charAt(0).toUpperCase() + noun.slice(1)} {index + 1}
               </p>
-              <div className="ml-auto flex gap-1">
+              <div className="-mr-3 ml-auto flex gap-1">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -48,7 +49,7 @@ export function EntryList<T>({
                     move(index, index - 1);
                   }}
                 >
-                  ↑
+                  <Icon name="up" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -59,12 +60,11 @@ export function EntryList<T>({
                     move(index, index + 1);
                   }}
                 >
-                  ↓
+                  <Icon name="down" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-red-700"
                   aria-label={`Remove ${noun} ${String(index + 1)}`}
                   onClick={() => {
                     onChange(items.filter((_, position) => position !== index));

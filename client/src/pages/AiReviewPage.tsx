@@ -5,6 +5,7 @@ import { aiApi, jobApi, resumeApi } from "../api/endpoints";
 import { GENERATED_SECTIONS, type GeneratedSection, type Resume } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
 import { Alert, BusyScreen, PageLoading } from "../components/Feedback";
+import { Icon } from "../components/Icon";
 import { PageHeader, SaveBar } from "../components/Page";
 import { TextArea, TextField } from "../components/Fields";
 import { draftFromSaved, mergeGenerated, toAiContentInput, type Draft } from "../resume/ai-draft";
@@ -60,7 +61,7 @@ function BulletEditor({
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-red-700 max-sm:self-end sm:mt-9"
+                className="-mr-3 max-sm:self-end sm:mt-9 sm:mr-0"
                 aria-label={`Remove bullet point ${String(index + 1)} of ${title}`}
                 onClick={() => {
                   onChange(bullets.filter((_, i) => i !== index));
@@ -128,12 +129,11 @@ function SkillsEditor({
                     move(index, index - 1);
                   }}
                 >
-                  ↑
+                  <Icon name="up" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-red-700"
                   aria-label={`Remove ${skill}`}
                   onClick={() => {
                     onChange(skills.filter((item) => item !== skill));
