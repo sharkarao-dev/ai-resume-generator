@@ -1,9 +1,11 @@
 import { useId, useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { Button } from "./Button";
+import { Icon } from "./Icon";
 
 const inputClass =
   "mt-1.5 block min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3.5 py-2 text-base " +
-  "placeholder:text-slate-500 focus:border-brand-600 focus:outline-none " +
-  "focus:ring-3 focus:ring-brand-100 disabled:bg-slate-100";
+  "placeholder:text-slate-500 focus:border-brand-600 focus:ring-1 " +
+  "focus:ring-brand-600 focus:outline-none disabled:bg-slate-100";
 
 interface FieldProps {
   label: string;
@@ -93,13 +95,19 @@ export function SelectField({
   return (
     <div className={className}>
       <Label id={id} label={label} />
-      <select id={id} className={inputClass} {...props}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <div className="relative">
+        {/* The browser's own arrow ignores the padding, so it is replaced. */}
+        <select id={id} className={`${inputClass} appearance-none truncate pr-11`} {...props}>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <span className="pointer-events-none absolute inset-y-0 right-4 grid place-content-center text-slate-600">
+          <Icon name="chevron" />
+        </span>
+      </div>
     </div>
   );
 }
@@ -144,7 +152,7 @@ export function PasswordField({
 
 /**
  * A list of short items such as skills: typed and added with Enter or a comma, removed with
- * their button. Duplicates (ignoring case) are not added.
+ * their button. Duplicates (ignoring case) are not added; items that do not fit stay in the box.
  */
 export function TagInput({
   label,
@@ -161,18 +169,22 @@ export function TagInput({
 }) {
   const id = useId();
   const [draft, setDraft] = useState("");
+  const [tooLong, setTooLong] = useState(false);
   const add = () => {
     const items = draft
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
     const next = [...values];
+    const left: string[] = [];
     for (const item of items) {
-      if (next.length >= maxItems) break;
-      if (!next.some((existing) => existing.toLowerCase() === item.toLowerCase())) next.push(item);
+      if (next.some((existing) => existing.toLowerCase() === item.toLowerCase())) continue;
+      if (next.length >= maxItems || item.length > maxLength) left.push(item);
+      else next.push(item);
     }
     onChange(next);
-    setDraft("");
+    setDraft(left.join(", "));
+    setTooLong(left.some((item) => item.length > maxLength));
   };
   return (
     <div>
@@ -182,18 +194,18 @@ export function TagInput({
           {values.map((value) => (
             <li
               key={value}
-              className="inline-flex items-center gap-1 rounded-full bg-brand-100 py-1 pr-1 pl-3.5 text-[15px] font-medium text-brand-800"
+              className="inline-flex items-center max-w-full gap-1 rounded-full bg-brand-100 py-1 pr-1 pl-3.5 text-[15px] font-medium text-brand-800"
             >
-              {value}
+              <span className="min-w-0 wrap-break-word">{value}</span>
               <button
                 type="button"
-                className="size-7 rounded-full text-brand-700 hover:bg-white"
+                className="grid size-7 shrink-0 place-content-center rounded-full text-brand-700 hover:bg-white"
                 aria-label={`Remove ${value}`}
                 onClick={() => {
                   onChange(values.filter((item) => item !== value));
                 }}
               >
-                ×
+                <Icon name="close" className="size-3" />
               </button>
             </li>
           ))}
@@ -203,15 +215,16 @@ export function TagInput({
         <input
           id={id}
           value={draft}
-          maxLength={maxLength}
-          disabled={values.length >= maxItems}
+          disabled={values.length >= maxItems && !draft}
           placeholder={
             values.length >= maxItems ? `At most ${String(maxItems)}` : "Type and press Enter"
           }
-          aria-describedby={hint ? `${id}-hint` : undefined}
+          aria-invalid={tooLong || undefined}
+          aria-describedby={tooLong ? `${id}-problem` : hint ? `${id}-hint` : undefined}
           className={inputClass.replace("mt-1.5 ", "")}
           onChange={(event) => {
             setDraft(event.target.value);
+            setTooLong(false);
           }}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === ",") {
@@ -220,15 +233,15 @@ export function TagInput({
             }
           }}
         />
-        <button
-          type="button"
-          onClick={add}
-          disabled={!draft.trim()}
-          className="rounded-full bg-brand-50 px-5 text-[15px] font-semibold text-brand-700 hover:bg-brand-100 disabled:text-slate-400"
-        >
+        <Button variant="secondary" onClick={add} disabled={!draft.trim()}>
           Add
-        </button>
+        </Button>
       </div>
+      {tooLong && (
+        <p id={`${id}-problem`} role="alert" className="mt-1 text-sm font-medium text-red-700">
+          Each one can have at most {maxLength} characters.
+        </p>
+      )}
       {hint && (
         <p id={`${id}-hint`} className="mt-1 text-sm text-slate-600">
           {hint}

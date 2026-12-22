@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { closeError, closeSnack, useSnack } from "../snackbar";
+import { Icon } from "./Icon";
 
 const SUCCESS_MS = 6000;
 
@@ -66,16 +67,7 @@ export function Snackbar() {
             }}
             className="grid size-11 shrink-0 place-content-center rounded-full hover:bg-current/10"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              className="size-4"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            >
-              <path d="M3 3l10 10M13 3L3 13" />
-            </svg>
+            <Icon name="close" />
           </button>
         </div>
       )}
