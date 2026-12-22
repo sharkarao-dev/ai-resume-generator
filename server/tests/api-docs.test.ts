@@ -254,6 +254,13 @@ describe("API documentation", () => {
       expect(tailored.status).toBe(200);
       check(tailored, "/api/jobs/tailor", "post");
 
+      const copied = await request(app)
+        .post("/api/jobs/tailored-resume")
+        .set(auth)
+        .send({ analysisId, resumeId: id, title: "CV for a job", content: { summary: "Mine." } });
+      expect(copied.status).toBe(201);
+      check(copied, "/api/jobs/tailored-resume", "post");
+
       check(await request(app).get("/api/jobs").set(auth), "/api/jobs", "get");
       const fetched = await request(app).get(`/api/jobs/${analysisId}`).set(auth);
       expect(fetched.body.data.analysis.tailoredContent).not.toBeNull();

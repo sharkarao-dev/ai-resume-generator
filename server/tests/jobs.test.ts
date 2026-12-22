@@ -120,6 +120,7 @@ describe("job matching (FR006, FR007, FR008)", () => {
     ["post", "/api/jobs/analyze"],
     ["post", "/api/jobs/match"],
     ["post", "/api/jobs/tailor"],
+    ["post", "/api/jobs/tailored-resume"],
     ["get", "/api/jobs"],
     ["get", "/api/jobs/6765f2d4a1b2c3d4e5f60719"],
     ["delete", "/api/jobs/6765f2d4a1b2c3d4e5f60719"],
@@ -423,6 +424,160 @@ describe("job matching (FR006, FR007, FR008)", () => {
       const intruder = await signUp();
       const res = await tailor(intruder.token, { analysisId: owner.analysisId });
       expect(res.status).toBe(404);
+    });
+  });
+
+  describe("save as a new resume (FR008)", () => {
+    const content = {
+      targetRole: "Junior Frontend Developer",
+      summary: "Frontend developer who builds responsive web applications with React.",
+      skills: ["react", "CSS"],
+      experience: [{ index: 0, bullets: ["Built React components for web applications."] }],
+      projects: [],
+    };
+    const title = "CV - Junior Frontend Developer";
+    const copy = (token: string, body: object) =>
+      request(app).post("/api/jobs/tailored-resume").set(as(token)).send(body);
+
+    it("copies the resume with the reviewed content and leaves the original alone", async () => {
+      const { token, id, resumeId, analysisId } = await matched();
+      const own = { summary: "Saved before.", skills: [], experience: [], projects: [] };
+      await request(app).put(`/api/resumes/${resumeId}/ai-content`).set(as(token)).send(own);
+      const before = await Resume.findById(resumeId).lean();
+
+      const res = await copy(token, { analysisId, resumeId, title, content });
+      expect(res.status).toBe(201);
+      expect(res.body.message).toBe("Tailored resume created");
+      const { resume } = res.body.data;
+      expect(resume.id).not.toBe(resumeId);
+      expect(resume).toMatchObject({
+        title,
+        personalInfo: profile.personalInfo,
+        education: profile.education,
+        experience: profile.experience,
+        projects: profile.projects,
+        skills: profile.skills,
+        completeness: { isComplete: true },
+        tailoredFor: { analysisId, jobTitle: "Junior Frontend Developer" },
+        aiGeneratedContent: {
+          summary: content.summary,
+          skills: ["React", "CSS"],
+          experience: [{ index: 0, label: "Web Intern at Tech Co" }],
+        },
+      });
+      expect(resume).not.toHaveProperty("userId");
+      expect(String((await Resume.findById(resume.id).lean())?.userId)).toBe(id);
+      expect(await Resume.findById(resumeId).lean()).toEqual(before);
+    });
+
+    it("matches the job with the new resume", async () => {
+      const { token, resumeId, analysisId } = await matched();
+      const res = await copy(token, { analysisId, resumeId, title, content });
+      const { resume, analysis } = res.body.data;
+      expect(analysis.resumeId).toBe(resume.id);
+
+      const saved = await request(app).get(`/api/jobs/${analysisId}`).set(as(token));
+      expect(saved.body.data.analysis).toEqual(analysis);
+      const again = await match(token, { analysisId, resumeId: resume.id });
+      expect(again.body.data.analysis.atsScore).toBe(analysis.atsScore);
+      const original = await match(token, { analysisId, resumeId });
+      expect(original.body.data.analysis.atsScore).toBeLessThan(analysis.atsScore);
+    });
+
+    it("keeps a separate copy for each job", async () => {
+      const { token, resumeId, analysisId } = await matched();
+      const secondJob = await analyzed(token);
+      const first = await copy(token, { analysisId, resumeId, title: "First", content });
+      await copy(token, {
+        analysisId: secondJob,
+        resumeId,
+        title: "Second",
+        content: { ...content, summary: "For the second job." },
+      });
+
+      const kept = await Resume.findById(first.body.data.resume.id).lean();
+      expect(kept?.aiGeneratedContent).toMatchObject({ summary: content.summary });
+      const list = await request(app).get("/api/resumes").set(as(token));
+      expect(
+        list.body.data.resumes.map((r: { title: string; tailoredFor: unknown }) => [
+          r.title,
+          r.tailoredFor,
+        ]),
+      ).toEqual([
+        ["Second", { analysisId: secondJob, jobTitle: "Junior Frontend Developer" }],
+        ["First", { analysisId, jobTitle: "Junior Frontend Developer" }],
+        ["CV", null],
+      ]);
+    });
+
+    it("keeps the job's label when the resume is edited or the job is deleted", async () => {
+      const { token, resumeId, analysisId } = await matched();
+      const made = await copy(token, { analysisId, resumeId, title, content });
+      const path = `/api/resumes/${String(made.body.data.resume.id)}`;
+      await request(app).delete(`/api/jobs/${analysisId}`).set(as(token));
+      const edited = await request(app)
+        .put(path)
+        .set(as(token))
+        // Only the server sets the label.
+        .send({ ...profile, title: "Renamed", tailoredFor: { jobTitle: "Forged" } });
+      expect(edited.body.data.resume).toMatchObject({
+        title: "Renamed",
+        tailoredFor: { analysisId, jobTitle: "Junior Frontend Developer" },
+      });
+    });
+
+    it.each([
+      [{ title: " " }, "Title is required"],
+      [{ title: "x".repeat(101) }, "Title must be at most 100 characters"],
+      [{ resumeId: "x" }, "Resume ID is not valid"],
+      [
+        { content: { skills: ["Kubernetes"] } },
+        'Skill "Kubernetes" is not in your profile. Add it there first.',
+      ],
+      [
+        { content: { experience: [{ index: 4, bullets: ["Led it."] }] } },
+        "Experience 5 does not exist",
+      ],
+    ])("refuses invalid input without saving anything (%#)", async (change, message) => {
+      const { token, resumeId, analysisId } = await matched();
+      const res = await copy(token, { analysisId, resumeId, title, content, ...change });
+      expect(res.status).toBe(400);
+      expect(res.body.errors).toEqual([message]);
+      expect(await Resume.countDocuments()).toBe(1);
+      expect(String((await JobAnalysis.findById(analysisId).lean())?.resumeId)).toBe(resumeId);
+    });
+
+    it("counts towards the resume limit", async () => {
+      const { token, resumeId, analysisId } = await matched();
+      for (let i = 1; i < env.RESUMES_PER_USER_MAX; i += 1) {
+        await createResume(token, { title: `CV ${String(i)}` });
+      }
+      const res = await copy(token, { analysisId, resumeId, title, content });
+      expect(res.status).toBe(409);
+      expect(await Resume.countDocuments()).toBe(env.RESUMES_PER_USER_MAX);
+      expect(String((await JobAnalysis.findById(analysisId).lean())?.resumeId)).toBe(resumeId);
+    });
+
+    it("cannot copy another user's resume or use their analysis", async () => {
+      const owner = await matched();
+      const intruder = await matched();
+      const theirResume = await copy(intruder.token, {
+        analysisId: intruder.analysisId,
+        resumeId: owner.resumeId,
+        title,
+        content,
+      });
+      expect(theirResume.status).toBe(404);
+      expect(theirResume.body.message).toBe("Resume not found");
+      const theirAnalysis = await copy(intruder.token, {
+        analysisId: owner.analysisId,
+        resumeId: intruder.resumeId,
+        title,
+        content,
+      });
+      expect(theirAnalysis.status).toBe(404);
+      expect(theirAnalysis.body.message).toBe("Job analysis not found");
+      expect(await Resume.countDocuments()).toBe(2);
     });
   });
 
