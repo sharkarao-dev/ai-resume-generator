@@ -13,6 +13,7 @@ Technology, The Islamia University of Bahawalpur.
 | `client/` | Web app (React, Vite, TypeScript, Tailwind CSS) |
 | `e2e/` | End-to-end tests of the built app in a real browser (Playwright) |
 | `docs/testing/` | Test report and screenshots |
+| `docs/report/` | Final report (Word and PDF), its figures, and the scripts and results behind its measurements |
 
 ## Run the app
 
