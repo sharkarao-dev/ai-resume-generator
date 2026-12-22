@@ -56,12 +56,26 @@ export function SaveBar({ children }: { children: ReactNode }) {
 }
 
 /**
- * The resume preview beside a form. On wide screens it stays in view below the header and
- * scrolls by itself, so a long resume can be read to its end without moving the form.
+ * A form page with the resume preview beside it. On wide screens the preview starts at the top,
+ * next to the page's title, so that notes above the form cannot push it off the screen. It
+ * always fits the screen and scrolls by itself. On smaller screens it follows the form.
+ */
+export function WithPreview({ children, preview }: { children: ReactNode; preview: ReactNode }) {
+  return (
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      <div className="space-y-6">{children}</div>
+      {preview}
+    </div>
+  );
+}
+
+/**
+ * The preview for WithPreview. Its height is the screen less the app's header, the space above
+ * the page and a small gap below.
  */
 export function PreviewPane({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <div className="xl:sticky xl:top-24 xl:flex xl:max-h-[calc(100dvh-7rem)] xl:flex-col">
+    <div className="xl:sticky xl:top-24 xl:flex xl:max-h-[calc(100dvh-8.75rem)] xl:flex-col">
       {title && <h2 className="mb-2 font-semibold text-ink">{title}</h2>}
       <div
         role="region"
