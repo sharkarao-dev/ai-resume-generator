@@ -222,7 +222,7 @@ describe("API documentation", () => {
         await request(app)
           .put(`/api/resumes/${id}/template`)
           .set(auth)
-          .send({ template: "modern" }),
+          .send({ template: "modern", color: "navy" }),
         "/api/resumes/{id}/template",
         "put",
       );

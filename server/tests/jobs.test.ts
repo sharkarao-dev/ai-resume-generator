@@ -444,7 +444,7 @@ describe("job matching (FR006, FR007, FR008)", () => {
       await request(app)
         .put(`/api/resumes/${resumeId}/template`)
         .set(as(token))
-        .send({ template: "modern" });
+        .send({ template: "modern", color: "navy" });
       const own = { summary: "Saved before.", skills: [], experience: [], projects: [] };
       await request(app).put(`/api/resumes/${resumeId}/ai-content`).set(as(token)).send(own);
       const before = await Resume.findById(resumeId).lean();
@@ -457,6 +457,7 @@ describe("job matching (FR006, FR007, FR008)", () => {
       expect(resume).toMatchObject({
         title,
         template: "modern",
+        color: "navy",
         personalInfo: profile.personalInfo,
         education: profile.education,
         experience: profile.experience,

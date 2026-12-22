@@ -134,28 +134,41 @@ describe("PDF export (FR009, UC006)", () => {
     const classic = await pdfText((await exportPdf(token, id)).body as Buffer);
     expect(classic).toContain("EXPERIENCE");
 
-    expect((await request(app).put(path).send({ template: "modern" })).status).toBe(401);
-    expect((await choose(await signUp(), { template: "modern" })).status).toBe(404);
-    const invalid = await choose(token, { template: "../x" });
+    expect((await request(app).put(path).send({ template: "modern", color: "navy" })).status).toBe(
+      401,
+    );
+    expect((await choose(await signUp(), { template: "modern", color: "navy" })).status).toBe(404);
+    const invalid = await choose(token, { template: "../x", color: "#fff" });
     expect(invalid.status).toBe(400);
-    expect(invalid.body.errors).toEqual(["Template must be classic, modern or compact"]);
+    expect(invalid.body.errors).toEqual([
+      "Template must be classic, modern or compact",
+      "Color must be charcoal, green, navy, burgundy, purple or teal",
+    ]);
 
-    const res = await choose(token, { template: "modern", title: "Changed" });
-    expect(res.body.data.resume.template).toBe("modern");
-    // Nothing but the template (and the time) changes.
+    const res = await choose(token, { template: "modern", color: "navy", title: "Changed" });
+    expect(res.body.data.resume).toMatchObject({ template: "modern", color: "navy" });
+    // Nothing but the look (and the time) changes.
     const after = await Resume.findById(id).lean();
-    expect(after).toEqual({ ...before, template: "modern", updatedAt: after?.updatedAt });
+    expect(after).toEqual({
+      ...before,
+      template: "modern",
+      color: "navy",
+      updatedAt: after?.updatedAt,
+    });
     const modern = await pdfText((await exportPdf(token, id)).body as Buffer);
     expect(modern).toContain("Experience");
     expect(modern).not.toContain("EXPERIENCE");
   });
 
-  it("keeps the template when an update leaves it out", async () => {
+  it("keeps the look when an update leaves it out", async () => {
     const token = await signUp();
-    const id = await createResume(token, { ...profile, template: "compact" });
+    const id = await createResume(token, { ...profile, template: "compact", color: "teal" });
     const update = (body: object) =>
       request(app).put(`/api/resumes/${id}`).set(as(token)).send(body);
-    expect((await update(profile)).body.data.resume.template).toBe("compact");
+    expect((await update(profile)).body.data.resume).toMatchObject({
+      template: "compact",
+      color: "teal",
+    });
     expect((await update({ ...profile, template: "modern" })).body.data.resume.template).toBe(
       "modern",
     );
@@ -164,9 +177,12 @@ describe("PDF export (FR009, UC006)", () => {
   it("exports a resume saved before templates existed as classic", async () => {
     const token = await signUp();
     const id = await createResume(token);
-    await Resume.collection.updateOne({ title: profile.title }, { $unset: { template: 1 } });
+    await Resume.collection.updateOne(
+      { title: profile.title },
+      { $unset: { template: 1, color: 1 } },
+    );
     const res = await request(app).get(`/api/resumes/${id}`).set(as(token));
-    expect(res.body.data.resume.template).toBe("classic");
+    expect(res.body.data.resume).toMatchObject({ template: "classic", color: "charcoal" });
     expect(await pdfText((await exportPdf(token, id)).body as Buffer)).toContain("EXPERIENCE");
   });
 
