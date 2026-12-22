@@ -90,6 +90,7 @@ export function savedResume(overrides: object = {}) {
   return {
     id: resumeId,
     title: "Frontend CV",
+    template: "classic",
     personalInfo: { fullName: "Ayesha Khan", email: "ayesha@example.com", links: [] },
     education: [{ institution: "IUB", degree: "BS IT" }],
     experience: [
