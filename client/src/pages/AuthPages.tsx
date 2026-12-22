@@ -1,19 +1,11 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { useAuth } from "../auth/auth-context";
 import { Button } from "../components/Button";
 import { Alert } from "../components/Feedback";
 import { PasswordField, TextField } from "../components/Fields";
 import { SampleResume } from "../components/SampleResume";
 import { closeSnack, showError } from "../snackbar";
-
-/** Where to go after logging in: the page the user asked for, if it is one of ours. */
-function returnPath(state: unknown): string {
-  const from = (state as { from?: unknown } | null)?.from;
-  return typeof from === "string" && from.startsWith("/") && !from.startsWith("//")
-    ? from
-    : "/dashboard";
-}
 
 function AuthCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -52,13 +44,10 @@ function useSubmit(action: () => Promise<void>) {
 
 export function LoginPage() {
   const { login, sessionExpired } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { submit, busy } = useSubmit(async () => {
     await login(email, password);
-    void navigate(returnPath(location.state), { replace: true });
   });
 
   return (
@@ -102,13 +91,11 @@ export function LoginPage() {
 
 export function RegisterPage() {
   const { register } = useAuth();
-  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { submit, busy } = useSubmit(async () => {
     await register(name, email, password);
-    void navigate("/dashboard", { replace: true });
   });
 
   return (

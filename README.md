@@ -11,6 +11,8 @@ Technology, The Islamia University of Bahawalpur.
 | `Proposal/`, `SRS/`, `SDD/` | Submitted project documents |
 | `server/` | REST API (Node.js, Express, TypeScript, MongoDB) |
 | `client/` | Web app (React, Vite, TypeScript, Tailwind CSS) |
+| `e2e/` | End-to-end tests of the built app in a real browser (Playwright) |
+| `docs/testing/` | Test report and screenshots |
 
 ## Run the app
 
@@ -91,9 +93,10 @@ refuses to start if a setting is missing or invalid, and lists each problem. See
 - **`gemini`** calls Google Gemini's REST API. Set `GEMINI_API_KEY` (create one at
   <https://aistudio.google.com/apikey>) and `GEMINI_MODEL`.
 
-When Gemini is temporarily overloaded (HTTP 500 or 503), the server retries once after
-`AI_RETRY_DELAY_MS`, within the same `AI_TIMEOUT_MS`. It does not retry when the quota is used
-up (429), since retrying would use more of it.
+When Gemini is temporarily overloaded (HTTP 500 or 503), the server tries again up to
+three times: first after `AI_RETRY_DELAY_MS`, then after twice as long each time, all within the
+same `AI_TIMEOUT_MS`. It does not retry when the quota is used up (429), since that would use
+more of it.
 
 Generated content is returned for review and only saved when the user saves it. Before it is
 returned, the server removes skills that are not in the profile and bullet points with numbers
@@ -173,7 +176,7 @@ Supply-chain attacks often publish a hijacked version of a real package, which i
 caught within days. So this project follows two rules:
 
 - **Only versions at least 14 days old.** Add packages with
-  `npm run deps:add -- -w <server|client> <package>` (add `-D` for development tools), not
+  `npm run deps:add -- -w <server|client|e2e> <package>` (add `-D` for development tools), not
   `npm install <package>`. `-w` names the package that gets it, and is required. It installs
   the newest versions published at least 14 days ago, for the package and everything it
   pulls in.
@@ -197,6 +200,26 @@ Each runs in every package that has the script. To run one package only, add `-w
 Server tests use a temporary in-memory MongoDB, so Docker and `.env` are not needed. The
 first run downloads a MongoDB binary. Web app tests render the real pages in a simulated
 browser (jsdom) with the API replaced by fixed answers, so they need no server.
+
+### End-to-end tests
+
+```bash
+npm run test:e2e        # builds the app, then tests it in Chrome
+```
+
+These use the app as a visitor does: the compiled server and the built web page, in the Chrome
+installed on your computer (required). They start everything themselves on ports 4180 to 4183
+and 5180 with a temporary database, so `npm run dev` can keep running and your own data is never
+touched. They are not part of `npm run check`, because they need Chrome.
+
+- Demo mode is used, so nothing is sent to Google. To run the full journey against the real AI
+  with the key in `server/.env`:
+  `E2E_AI_PROVIDER=gemini npm run test:e2e -w e2e -- --grep @live`. It uses made-up details.
+- Pictures for the report are saved in `e2e/screenshots`, and a browsable report in
+  `e2e/playwright-report`.
+
+The results, and which test covers which requirement, are in the
+[test report](docs/testing/README.md).
 
 ## API
 

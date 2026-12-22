@@ -13,10 +13,11 @@ const BLOCKED_FINISH_REASONS = new Set([
 ]);
 
 /**
- * Statuses Google documents as temporary (internal error, overloaded). One retry often
- * succeeds. 429 is not retried: it means the quota is used up, and retrying uses more.
+ * Statuses Google documents as temporary (internal error, overloaded). Trying again after a
+ * pause often succeeds. 429 is not retried: it means the quota is used up, and retrying uses more.
  */
 const RETRYABLE_STATUSES = new Set([500, 503]);
+const MAX_RETRIES = 3;
 
 interface GeminiResponse {
   promptFeedback?: { blockReason?: string };
@@ -32,7 +33,7 @@ export interface GeminiOptions {
   model: string;
   /** Covers every attempt together, so a retry never makes the user wait longer. */
   timeoutMs: number;
-  /** Pause before the single retry after a temporary error. */
+  /** Pause before the first retry after a temporary error. Each later pause is twice as long. */
   retryDelayMs: number;
   /** Replaceable in tests, so they never call Google. */
   fetch?: typeof globalThis.fetch;
@@ -90,10 +91,10 @@ export function createGeminiProvider(options: GeminiOptions): AiProvider {
     };
 
     let response = await attempt();
-    if (RETRYABLE_STATUSES.has(response.status)) {
+    for (let retry = 0; retry < MAX_RETRIES && RETRYABLE_STATUSES.has(response.status); retry++) {
       await response.body?.cancel();
       try {
-        await sleep(options.retryDelayMs, undefined, { signal: deadline });
+        await sleep(options.retryDelayMs * 2 ** retry, undefined, { signal: deadline });
       } catch {
         throw timedOut();
       }

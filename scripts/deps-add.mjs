@@ -1,7 +1,7 @@
 // Adds packages using only versions published at least MIN_AGE_DAYS ago, including the
 // dependencies they pull in. Hijacked releases are usually caught within days.
 // Run from the repo root. -w names the workspace that gets the package.
-// Usage: npm run deps:add -- -w <server|client> <package> [more packages] [-D]
+// Usage: npm run deps:add -- -w <server|client|e2e> <package> [more packages] [-D]
 import { spawnSync } from "node:child_process";
 
 const MIN_AGE_DAYS = 14;
@@ -15,7 +15,7 @@ const packages = args.filter(
 const hasWorkspace = args.some((arg) => /^(-w|--workspace)(=.+)?$/.test(arg));
 // Without -w, npm would add the package to the root, which holds no app code.
 if (!hasWorkspace || packages.length === 0) {
-  console.error("Usage: npm run deps:add -- -w <server|client> <package> [more packages] [-D]");
+  console.error("Usage: npm run deps:add -- -w <server|client|e2e> <package> [more packages] [-D]");
   process.exit(1);
 }
 
