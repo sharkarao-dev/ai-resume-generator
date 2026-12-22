@@ -149,7 +149,7 @@ describe("Gemini client", () => {
   });
 
   describe("retrying a temporary error", () => {
-    it.each([500, 503])("retries once after HTTP %i and returns the answer", async (status) => {
+    it.each([500, 503])("tries again after HTTP %i and returns the answer", async (status) => {
       const { fetch, calls } = statusSequence(status, 200);
       const result = await provider(fetch).run(task);
 
@@ -159,17 +159,24 @@ describe("Gemini client", () => {
       expect(calls[1]?.key).toBe("test-key");
     });
 
-    it("gives up after one retry", async () => {
+    it("gives up after three retries", async () => {
       const { fetch, calls } = statusSequence(503);
       expect(await failure(provider(fetch).run(task))).toBe("unavailable");
-      expect(calls).toHaveLength(2);
+      expect(calls).toHaveLength(4);
     });
 
-    it("waits the retry delay before trying again", async () => {
-      const { fetch, calls } = statusSequence(503, 200);
+    it("returns the answer when only the last retry succeeds", async () => {
+      const { fetch, calls } = statusSequence(503, 500, 503, 200);
+      expect((await provider(fetch).run(task)).output).toEqual({ summary: "Hi" });
+      expect(calls).toHaveLength(4);
+    });
+
+    it("waits the retry delay before trying again, then twice as long", async () => {
+      const { fetch, calls } = statusSequence(503, 503, 200);
       await provider(fetch, 1000, 60).run(task);
-      const [first, second] = calls;
-      expect((second?.at ?? 0) - (first?.at ?? 0)).toBeGreaterThanOrEqual(55);
+      const [first = 0, second = 0, third = 0] = calls.map((call) => call.at);
+      expect(second - first).toBeGreaterThanOrEqual(55);
+      expect(third - second).toBeGreaterThanOrEqual(115);
     });
 
     it.each([
