@@ -33,6 +33,9 @@ describe("dashboard", () => {
     const cards = await screen.findAllByRole("listitem");
     expect(cards[0]).toHaveTextContent("Frontend CV");
     expect(cards[0]).toHaveTextContent("Complete");
+    // The card pictures the user's own resume, not the sample from the landing page.
+    expect(cards[0]).toHaveTextContent("Ayesha Khan");
+    expect(cards[0]).not.toHaveTextContent("Sana Malik");
     expect(cards[1]).toHaveTextContent("Draft");
     expect(cards[1]).toHaveTextContent("Still needed: Email, At least one skill");
     expect(within(cards[1]!).getByRole("link", { name: "Write with AI" })).toHaveAttribute(
