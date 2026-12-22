@@ -53,6 +53,16 @@ function ResumeCard({
         >
           Write with AI
         </ButtonLink>
+        <ButtonLink
+          to={`/resumes/${resume.id}/export`}
+          variant="secondary"
+          aria-disabled={!isComplete}
+          title={isComplete ? undefined : "Complete the resume first"}
+          className={isComplete ? "" : "pointer-events-none opacity-50"}
+          tabIndex={isComplete ? undefined : -1}
+        >
+          Export PDF
+        </ButtonLink>
         {confirming ? (
           <span className="flex items-center gap-2">
             <Button
@@ -135,7 +145,12 @@ export function DashboardPage() {
           </h1>
           <p className="mt-1 text-slate-600">Your resumes</p>
         </div>
-        <ButtonLink to="/resumes/new">New resume</ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink to="/jobs/new" variant="secondary">
+            Match a job
+          </ButtonLink>
+          <ButtonLink to="/resumes/new">New resume</ButtonLink>
+        </div>
       </div>
       {error && <Alert tone="error" title={error} />}
       {notice && <Alert tone="success" title={notice} />}

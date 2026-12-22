@@ -92,11 +92,30 @@ export async function api<T>(path: string, options: RequestOptions = {}) {
   return { message: body.message, data: body.data };
 }
 
+/**
+ * The file name in a Content-Disposition header, reduced to letters, digits, dots, dashes
+ * and underscores, so it is safe to offer as a download name.
+ */
+export function attachmentName(header: string | null, fallback: string): string {
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header ?? "");
+  let name = match?.[1] ?? "";
+  try {
+    name = decodeURIComponent(name);
+  } catch {
+    // Not encoded: keep it as it is.
+  }
+  name = name.replace(/[^\w.-]/g, "").replace(/^\.+/, "");
+  return name || fallback;
+}
+
 /** Calls an API endpoint that answers with a file, such as a PDF. */
 export async function apiFile(path: string, options: RequestOptions = {}) {
   const response = await send(path, options, "application/pdf, application/json");
   if (!response.ok) throw await failure(response);
-  return response.blob();
+  return {
+    blob: await response.blob(),
+    fileName: attachmentName(response.headers.get("Content-Disposition"), "resume.pdf"),
+  };
 }
 
 /** A message for any error: the server's when it gave one, otherwise a general one. */

@@ -146,3 +146,70 @@ export interface AiContentInput {
   experience: EntryBullets[];
   projects: EntryBullets[];
 }
+
+/** What a job description asks for (FR006). */
+export interface JobRequirements {
+  skills: string[];
+  keywords: string[];
+  responsibilities: string[];
+  qualifications: string[];
+}
+
+/** SDD 7.2: points earned for each part of the score out of 100. */
+export interface ScoreBreakdown {
+  keywords: number;
+  completeness: number;
+  relevance: number;
+  formatting: number;
+}
+
+export interface ScoreFeedback {
+  section: string;
+  status: "good" | "improve";
+  message: string;
+}
+
+/** Resume content written for a matched job (FR008). Suggestions only until saved. */
+export interface TailoredContent {
+  resumeId: string;
+  targetRole?: string;
+  sections: GeneratedSection[];
+  content: GeneratedContent;
+  suggestions: string[];
+  warnings: string[];
+  provider: "gemini" | "demo";
+  model: string;
+  createdAt: string;
+}
+
+export interface JobAnalysis {
+  id: string;
+  jobTitle: string | null;
+  jobDescription: string;
+  requirements: JobRequirements;
+  extractedKeywords: string[];
+  analysisProvider: "gemini" | "demo";
+  resumeId: string | null;
+  atsScore: number | null;
+  scoreBreakdown: ScoreBreakdown | null;
+  matchedKeywords: string[];
+  missingKeywords: string[];
+  feedback: ScoreFeedback[];
+  matchedAt: string | null;
+  tailoredContent: TailoredContent | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface JobAnalysisSummary {
+  id: string;
+  jobTitle: string | null;
+  keywordCount: number;
+  resumeId: string | null;
+  atsScore: number | null;
+  matchedAt: string | null;
+  createdAt: string;
+}
+
+/** Which content a PDF uses: saved AI content where there is some, or the profile only. */
+export type PdfContent = "ai" | "profile";

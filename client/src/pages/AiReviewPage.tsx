@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { errorMessage } from "../api/client";
-import { aiApi, resumeApi } from "../api/endpoints";
+import { aiApi, jobApi, resumeApi } from "../api/endpoints";
 import { GENERATED_SECTIONS, type GeneratedSection, type Resume } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
 import { Alert, ErrorAlert, PageLoading, Spinner } from "../components/Feedback";
@@ -179,15 +179,43 @@ export function AiReviewPage() {
   const [error, setError] = useState<unknown>();
   const [result, setResult] = useState<{ provider: string; warnings: string[] }>();
   const [notice, setNotice] = useState<string>();
+  // Opened from a job match with ?analysis=: start from the content tailored for that job.
+  const [searchParams] = useSearchParams();
+  const analysisId = searchParams.get("analysis");
+  const [tailoredFor, setTailoredFor] = useState<{
+    analysisId: string;
+    jobTitle: string;
+    suggestions: string[];
+  }>();
+  const [tailoredMissing, setTailoredMissing] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    resumeApi
-      .get(id, controller.signal)
-      .then(({ data }) => {
+    // A job that cannot be loaded only means there is no tailored content to start from.
+    const job = analysisId
+      ? jobApi.get(analysisId, controller.signal).catch(() => undefined)
+      : Promise.resolve(undefined);
+    Promise.all([resumeApi.get(id, controller.signal), job])
+      .then(([{ data }, jobAnswer]) => {
         setResume(data.resume);
-        setDraft(draftFromSaved(data.resume.aiGeneratedContent));
         setChosen(availableSections(data.resume));
+        const saved = draftFromSaved(data.resume.aiGeneratedContent);
+        const analysis = jobAnswer?.data.analysis;
+        const tailored = analysis?.tailoredContent;
+        // Only content written for this resume: the link could name another one.
+        if (analysis && tailored?.resumeId === id) {
+          const merged = mergeGenerated(saved, tailored.content, tailored.sections);
+          setDraft({ ...merged, targetRole: tailored.targetRole ?? merged.targetRole });
+          setResult({ provider: tailored.provider, warnings: tailored.warnings });
+          setTailoredFor({
+            analysisId: analysis.id,
+            jobTitle: analysis.jobTitle ?? "this job",
+            suggestions: tailored.suggestions,
+          });
+        } else {
+          setDraft(saved);
+          setTailoredMissing(analysisId !== null);
+        }
       })
       .catch((failure: unknown) => {
         if (!controller.signal.aborted) setLoadError(errorMessage(failure));
@@ -195,7 +223,7 @@ export function AiReviewPage() {
     return () => {
       controller.abort();
     };
-  }, [id]);
+  }, [id, analysisId]);
 
   if (loadError) return <Alert tone="error" title={loadError} />;
   if (!resume || !draft) return <PageLoading />;
@@ -269,6 +297,32 @@ export function AiReviewPage() {
         </p>
       </div>
 
+      {tailoredFor && (
+        <Alert tone="info" title={`Tailored for ${tailoredFor.jobTitle}`}>
+          <p className="mt-1">
+            The content below was written for this job and is not saved yet. Edit it, then save what
+            you accept.
+          </p>
+          {tailoredFor.suggestions.length > 0 && (
+            <ul className="mt-2 list-disc space-y-0.5 pl-5" aria-label="Suggestions">
+              {tailoredFor.suggestions.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2">
+            <Link to={`/jobs/${tailoredFor.analysisId}`} className="font-medium underline">
+              Back to the job match
+            </Link>
+          </p>
+        </Alert>
+      )}
+      {tailoredMissing && (
+        <Alert
+          tone="warning"
+          title="No tailored content was found for this resume, so your saved content is shown."
+        />
+      )}
       {error !== undefined && <ErrorAlert error={error} />}
       {notice && <Alert tone="success" title={notice} />}
       {result?.provider === "demo" && (
@@ -397,11 +451,11 @@ export function AiReviewPage() {
             <Button disabled={busy !== undefined} onClick={() => void save()}>
               {busy === "save" ? "Saving…" : "Save to resume"}
             </Button>
+            <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
+              Export PDF
+            </ButtonLink>
             <ButtonLink to={`/resumes/${id}/edit`} variant="ghost">
               Edit profile
-            </ButtonLink>
-            <ButtonLink to="/dashboard" variant="ghost" className="ml-auto hidden sm:inline-flex">
-              Back to dashboard
             </ButtonLink>
           </div>
         </div>

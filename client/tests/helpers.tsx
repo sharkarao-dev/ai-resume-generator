@@ -9,12 +9,21 @@ import { routes } from "../src/routes";
 export interface Call {
   method: string;
   path: string;
+  /** The path with its query string. */
+  url: string;
   body: unknown;
   headers: Record<string, string>;
 }
 
-type Reply =
-  { status?: number; body: unknown } | ((call: Call) => { status?: number; body: unknown });
+interface Answer {
+  status?: number;
+  body: unknown;
+  /** Extra response headers; with file, the body is sent as it is instead of as JSON. */
+  headers?: Record<string, string>;
+  file?: boolean;
+}
+
+type Reply = Answer | ((call: Call) => Answer);
 
 /**
  * Replaces fetch with fake API answers, keyed like "GET /api/resumes". Unknown requests fail
@@ -30,17 +39,18 @@ export function mockApi(replies: Record<string, Reply>) {
       const call: Call = {
         method,
         path,
+        url,
         body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
         headers: init.headers as Record<string, string>,
       };
       calls.push(call);
       const reply = replies[`${method} ${path}`];
       if (!reply) return Promise.reject(new Error(`Unexpected request: ${method} ${path}`));
-      const { status = 200, body } = typeof reply === "function" ? reply(call) : reply;
+      const answer = typeof reply === "function" ? reply(call) : reply;
       return Promise.resolve(
-        new Response(JSON.stringify(body), {
-          status,
-          headers: { "Content-Type": "application/json" },
+        new Response(answer.file ? (answer.body as BodyInit) : JSON.stringify(answer.body), {
+          status: answer.status ?? 200,
+          headers: { "Content-Type": "application/json", ...answer.headers },
         }),
       );
     }),
@@ -62,7 +72,10 @@ export function renderApp(
   { loggedIn = false, state }: { loggedIn?: boolean; state?: unknown } = {},
 ) {
   if (loggedIn) setToken("test-token");
-  const router = createMemoryRouter(routes, { initialEntries: [{ pathname: path, state }] });
+  const [pathname = path, search] = path.split("?");
+  const router = createMemoryRouter(routes, {
+    initialEntries: [{ pathname, search: search ? `?${search}` : "", state }],
+  });
   const view = render(
     <AuthProvider>
       <RouterProvider router={router} />

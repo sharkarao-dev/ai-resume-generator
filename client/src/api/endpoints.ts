@@ -1,12 +1,16 @@
-import { api } from "./client";
+import { api, apiFile } from "./client";
 import type {
   AiContentInput,
   GeneratedSection,
   GenerationResult,
+  JobAnalysis,
+  JobAnalysisSummary,
+  PdfContent,
   Resume,
   ResumeInput,
   ResumeSummary,
   Session,
+  TailoredContent,
   User,
 } from "./types";
 
@@ -36,4 +40,30 @@ export const resumeApi = {
 export const aiApi = {
   generate: (input: { resumeId: string; targetRole?: string; sections?: GeneratedSection[] }) =>
     api<GenerationResult>("/ai/generate-resume", { method: "POST", body: input }),
+};
+
+const jobPath = (id: string) => `/jobs/${encodeURIComponent(id)}`;
+
+export const jobApi = {
+  list: (signal?: AbortSignal) => api<{ analyses: JobAnalysisSummary[] }>("/jobs", { signal }),
+  get: (id: string, signal?: AbortSignal) =>
+    api<{ analysis: JobAnalysis }>(jobPath(id), { signal }),
+  analyze: (input: { jobDescription: string; jobTitle?: string }) =>
+    api<{ analysis: JobAnalysis; warnings: string[] }>("/jobs/analyze", {
+      method: "POST",
+      body: input,
+    }),
+  match: (input: { analysisId: string; resumeId: string }) =>
+    api<{ analysis: JobAnalysis }>("/jobs/match", { method: "POST", body: input }),
+  tailor: (analysisId: string) =>
+    api<TailoredContent & { analysisId: string }>("/jobs/tailor", {
+      method: "POST",
+      body: { analysisId },
+    }),
+  remove: (id: string) => api<Record<string, never>>(jobPath(id), { method: "DELETE" }),
+};
+
+export const pdfApi = {
+  resume: (id: string, content: PdfContent, signal?: AbortSignal) =>
+    apiFile(`/pdf/resume/${encodeURIComponent(id)}?content=${content}`, { signal }),
 };
