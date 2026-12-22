@@ -9,17 +9,17 @@ describe("accounts (FR001, FR002)", () => {
   it("sends a guest who opens a private page to log in, then back to that page", async () => {
     const calls = mockApi({
       "POST /api/auth/login": session,
-      "GET /api/resumes": ok({ resumes: [] }),
+      "GET /api/jobs": ok({ analyses: [] }),
     });
-    const { user: person, router } = renderApp("/dashboard");
+    const { user: person, router } = renderApp("/jobs");
 
     expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
     await person.type(screen.getByLabelText(/Email/), "ayesha@example.com");
     await person.type(screen.getByLabelText(/^Password/), "Harbor-Quill-81");
     await person.click(screen.getByRole("button", { name: "Log in" }));
 
-    expect(await screen.findByText("No resumes yet")).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/dashboard");
+    expect(await screen.findByText("No job matches yet")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/jobs");
     expect(calls[0]?.body).toEqual({ email: "ayesha@example.com", password: "Harbor-Quill-81" });
     expect(getToken()).toBe("new-token");
   });
