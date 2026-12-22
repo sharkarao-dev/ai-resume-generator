@@ -6,7 +6,7 @@ export function Spinner({ label = "Loading" }: { label?: string }) {
     <span role="status" className="inline-flex items-center gap-2 text-sm text-slate-600">
       <span
         aria-hidden="true"
-        className="size-4 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600"
+        className="size-4 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"
       />
       {label}
     </span>
@@ -22,10 +22,10 @@ export function PageLoading() {
 }
 
 const tones = {
-  error: "border-red-200 bg-red-50 text-red-800",
-  success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  info: "border-sky-200 bg-sky-50 text-sky-900",
-  warning: "border-amber-200 bg-amber-50 text-amber-900",
+  error: "bg-red-50 text-red-800",
+  success: "bg-emerald-100 text-emerald-900",
+  info: "bg-brand-100 text-brand-800",
+  warning: "bg-amber-100 text-amber-900",
 };
 
 /** A message box. Errors are announced to screen readers as soon as they appear. */
@@ -43,9 +43,9 @@ export function Alert({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-lg border px-4 py-3 text-sm ${tones[tone]}`}
+      className={`rounded-2xl px-5 py-4 text-[15px] ${tones[tone]}`}
     >
-      {title && <p className="font-medium">{title}</p>}
+      {title && <p className="font-semibold">{title}</p>}
       {items.length > 0 && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5">
           {items.map((item) => (
