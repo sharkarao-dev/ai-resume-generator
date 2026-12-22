@@ -1,11 +1,161 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* Gabarito, licensed under the SIL Open Font License (assets/fonts/OFL.txt). */
+@font-face {
+  font-family: "Gabarito";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./assets/fonts/gabarito-latin.woff2") format("woff2");
 }
 
-/* Visible keyboard focus everywhere, for accessibility. */
+/* Wide screens, and phones held sideways. */
+@custom-variant side {
+  @media (min-width: 1024px) or ((orientation: landscape) and (min-width: 640px)) {
+    @slot;
+  }
+}
+
+/* Every colour of the app, by name. The dark values are below. */
+@theme static {
+  --font-sans: "Gabarito", ui-sans-serif, system-ui, sans-serif;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+  --radius-4xl: 2.5rem;
+  --color-ground: #eef6fb;
+  --color-scene: #dff0fa;
+  --color-ink: #14231b;
+  --color-brand-50: #eef7f1;
+  --color-brand-100: #d5eadd;
+  --color-brand-200: #b9dcc6;
+  --color-brand-300: #8fb3a0;
+  --color-brand-600: #1f4d37;
+  --color-brand-700: #173b2a;
+  --color-brand-800: #102a1e;
+  --color-accent: #a8d5f2;
+  --color-accent-strong: #8cc6ea;
+  --color-accent-soft: #e3f1fa;
+  --color-on-accent: #14231b;
+  --color-panel: #1f4d37;
+  --color-panel-strong: #173b2a;
+  --color-on-panel: #ffffff;
+  --color-route: #ff7a3d;
+  --color-road: #ffffff;
+  --color-stop: #1f4d37;
+  --color-result: #d3eafa;
+  --color-ring: #9cc9e6;
+  --color-missing: #8a3110;
+  --color-missing-soft: #ffdcc9;
+  --color-red-600: #c21d1d;
+  --color-logo: #1f4d37;
+  --color-tray-1: #a8d5f2;
+  --color-tray-2: #ffd2b8;
+  --color-tray-3: #dfe9e2;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ground: #0f1a1f;
+  --color-scene: #13242d;
+  --color-white: #1b2b32;
+  --color-ink: #eef5f1;
+  --color-slate-900: #eef5f1;
+  --color-slate-700: #c9d6d3;
+  --color-slate-600: #b4c3c0;
+  --color-slate-500: #9aacaa;
+  --color-slate-400: #72878a;
+  --color-slate-300: #3d5158;
+  --color-slate-200: #2c3f46;
+  --color-slate-100: #26383f;
+  --color-brand-50: #1d362f;
+  --color-brand-100: #24453a;
+  --color-brand-200: #2f5546;
+  --color-brand-300: #6fa389;
+  --color-brand-600: #8fd3ad;
+  --color-brand-700: #a6dfbf;
+  --color-brand-800: #c4ecd4;
+  --color-accent-strong: #c0e2f8;
+  --color-accent-soft: #1d3a49;
+  --color-panel: #1d4a36;
+  --color-panel-strong: #143527;
+  --color-road: #30474f;
+  --color-stop: #8fd3ad;
+  --color-result: #17323f;
+  --color-ring: #35566a;
+  --color-missing: #ffc9ae;
+  --color-missing-soft: #5a3222;
+  --color-logo: #1f5a40;
+  --color-tray-1: #2d5266;
+  --color-tray-2: #6b4230;
+  --color-tray-3: #2f4a40;
+  --color-emerald-800: #8fe0b4;
+  --color-emerald-100: #1d4534;
+  --color-emerald-900: #c5f2da;
+  --color-amber-900: #ffd08a;
+  --color-amber-100: #4b3615;
+  --color-red-50: #4a2022;
+  --color-red-100: #5d282b;
+  --color-red-300: #a56b66;
+  --color-red-600: #ff9d94;
+  --color-red-700: #ffb3ab;
+  --color-red-800: #ffc9c3;
+}
+
+/* Buttons on a green panel need a lighter green to stand out. */
+[data-theme="dark"] .on-brand {
+  --color-brand-100: #34705a;
+  --color-brand-200: #3f8069;
+  --color-brand-800: #effaf3;
+}
+
+/* A resume is a sheet of paper in both themes, as it is in the PDF. */
+.paper {
+  color-scheme: light;
+  background: #fff;
+  --mark: #a8d5f2;
+  --fresh: #ffdcc9;
+  --color-white: #fff;
+  --color-ink: #1b1a1d;
+  --color-slate-900: #0f172a;
+  --color-slate-700: #3f4552;
+  --color-slate-600: #4b5563;
+  --color-slate-300: #cbd0d8;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
 :focus-visible {
-  outline: 2px solid var(--color-indigo-600);
+  outline: 3px solid var(--color-brand-600);
   outline-offset: 2px;
+}
+.on-brand :focus-visible {
+  outline-color: var(--color-accent);
+}
+
+/* Save buttons that stay in reach, above the tabs on phones. */
+.save-bar {
+  bottom: 5.6rem;
+  margin-inline: 0;
+  border-radius: 2rem;
+}
+@media (min-width: 1024px) {
+  .save-bar {
+    bottom: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
