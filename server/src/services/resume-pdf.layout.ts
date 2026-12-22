@@ -1,7 +1,9 @@
+import type { ResumeTemplate } from "../validators/resume.validator.js";
 import type { StoredAiContent, StoredEntry } from "./resume-ai-content.js";
 
 /** The resume fields the PDF shows. */
 export interface PdfResume {
+  template?: ResumeTemplate | null;
   personalInfo?: {
     fullName?: string | null;
     headline?: string | null;
@@ -125,15 +127,97 @@ const filled = (value: string | null | undefined) => (value?.trim() ? value.trim
 const present = (...parts: (string | null | undefined)[]) =>
   parts.filter((part): part is string => Boolean(part?.trim()));
 
-function heading(title: string): PdfNode[] {
-  return [
+/** What differs between templates. The text and its order are the same in all of them. */
+interface Look {
+  /** Left and right, then top and bottom. */
+  margins: [number, number];
+  heading: (title: string) => PdfNode[];
+  /** Drawn between the contact details and the first section. */
+  headerRule?: PdfNode;
+  entryGap: number;
+  styles: Record<string, object>;
+}
+
+const A4_WIDTH = 595;
+
+/** A heading in capitals over a thin line that runs from margin to margin. */
+const ruledHeading =
+  (sideMargin: number, after: number) =>
+  (title: string): PdfNode[] => [
     { text: title.toUpperCase(), style: "heading" },
     {
-      canvas: [{ type: "line", x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: "#999" }],
-      margin: [0, 2, 0, 4],
+      canvas: [
+        {
+          type: "line",
+          x1: 0,
+          y1: 0,
+          x2: A4_WIDTH - 2 * sideMargin,
+          y2: 0,
+          lineWidth: 0.5,
+          lineColor: "#999",
+        },
+      ],
+      margin: [0, 2, 0, after],
     },
   ];
-}
+
+const MODERN_GREEN = "#1d4d36";
+
+// The web app's preview uses the same looks (client/src/resume/ResumePreview.tsx).
+const LOOKS: Record<ResumeTemplate, Look> = {
+  classic: {
+    margins: [40, 36],
+    heading: ruledHeading(40, 4),
+    entryGap: 6,
+    styles: {
+      name: { fontSize: 18, bold: true },
+      headline: { fontSize: 11, color: "#333", margin: [0, 2, 0, 0] },
+      contact: { fontSize: 9, color: "#333", margin: [0, 4, 0, 0] },
+      heading: { fontSize: 10.5, bold: true, margin: [0, 12, 0, 0] },
+      entryTitle: { fontSize: 10 },
+      dates: { fontSize: 9, color: "#333" },
+      detail: { fontSize: 9, color: "#333", margin: [0, 1, 0, 0] },
+      link: { fontSize: 9, color: "#1a4f8b" },
+      body: { fontSize: 10, lineHeight: 1.2, margin: [0, 2, 0, 0] },
+    },
+  },
+  modern: {
+    margins: [46, 42],
+    heading: (title) => [{ text: title, style: "heading" }],
+    headerRule: {
+      canvas: [{ type: "rect", x: 0, y: 0, w: A4_WIDTH - 2 * 46, h: 2.5, color: MODERN_GREEN }],
+      margin: [0, 10, 0, 0],
+    },
+    entryGap: 8,
+    styles: {
+      name: { fontSize: 25, bold: true, color: MODERN_GREEN },
+      headline: { fontSize: 12.5, color: "#333", margin: [0, 2, 0, 0] },
+      contact: { fontSize: 9, color: "#333", margin: [0, 5, 0, 0] },
+      heading: { fontSize: 13, bold: true, color: MODERN_GREEN, margin: [0, 14, 0, 2] },
+      entryTitle: { fontSize: 10.5 },
+      dates: { fontSize: 9, color: "#333" },
+      detail: { fontSize: 9, color: "#333", margin: [0, 1, 0, 0] },
+      link: { fontSize: 9, color: MODERN_GREEN },
+      body: { fontSize: 10, lineHeight: 1.25, margin: [0, 2, 0, 0] },
+    },
+  },
+  compact: {
+    margins: [34, 28],
+    heading: ruledHeading(34, 2),
+    entryGap: 3,
+    styles: {
+      name: { fontSize: 16, bold: true, alignment: "center" },
+      headline: { fontSize: 10, color: "#333", alignment: "center", margin: [0, 1, 0, 0] },
+      contact: { fontSize: 8.5, color: "#333", alignment: "center", margin: [0, 2, 0, 0] },
+      heading: { fontSize: 9.5, bold: true, margin: [0, 7, 0, 0] },
+      entryTitle: { fontSize: 9 },
+      dates: { fontSize: 8.5, color: "#333" },
+      detail: { fontSize: 8.5, color: "#333" },
+      link: { fontSize: 8.5, color: "#1a4f8b" },
+      body: { fontSize: 9, lineHeight: 1.1, margin: [0, 1, 0, 0] },
+    },
+  },
+};
 
 /** A line with the entry's title on the left and its dates on the right. */
 function entryTitle(left: Text[], dates: string): PdfNode {
@@ -168,13 +252,13 @@ function aiBullets(entries: StoredEntry[] | undefined, index: number): string[] 
  * A section, or nothing when it has no entries. The heading is kept on the same page as the
  * head of its first entry, so a page never ends with a heading.
  */
-function section(title: string, entries: Entry[]): PdfNode[] {
+function section(look: Look, title: string, entries: Entry[]): PdfNode[] {
   return entries.map((item, index) => ({
     stack: [
-      { stack: [...(index === 0 ? heading(title) : []), ...item.head], unbreakable: true },
+      { stack: [...(index === 0 ? look.heading(title) : []), ...item.head], unbreakable: true },
       ...item.rest,
     ],
-    margin: [0, 0, 0, index === entries.length - 1 ? 0 : 6],
+    margin: [0, 0, 0, index === entries.length - 1 ? 0 : look.entryGap],
   }));
 }
 
@@ -183,7 +267,7 @@ const paragraph = (text: string | undefined): Entry[] =>
   text ? [{ head: [styled(text, "body")], rest: [] }] : [];
 
 /**
- * Builds the PDF for a resume (FR009). The layout is a single column with standard section
+ * Builds the PDF for a resume (FR009) in the template it uses. Every layout is a single column with standard section
  * headings and real text, which applicant tracking systems read reliably (SDD 3.x: simple
  * ATS-friendly layout). With AI content, the saved summary, skills and bullet points replace
  * the profile's; anything without saved AI content comes from the profile.
@@ -196,6 +280,8 @@ export function buildResumePdf(
 ): PdfDefinition {
   const info = resume.personalInfo ?? {};
   const name = filled(info.fullName) ?? "Resume";
+  const look = LOOKS[resume.template ?? "classic"];
+  const [side, end] = look.margins;
 
   const contact: Text[] = [];
   for (const item of present(info.email, info.phone, info.location)) {
@@ -273,30 +359,21 @@ export function buildResumePdf(
   return {
     info: { title: `${name} – Resume`, author: name, creator: "Resuway" },
     pageSize: "A4",
-    pageMargins: [40, 36, 40, 36],
+    pageMargins: [side, end, side, end],
     content: [
       { text: name, style: "name" },
       ...(info.headline ? [{ text: info.headline, style: "headline" }] : []),
       ...(contact.length > 0 ? [{ text: contact, style: "contact" }] : []),
-      ...section("Summary", paragraph(summary)),
-      ...section("Skills", paragraph(skills.join(", "))),
-      ...section("Experience", experience),
-      ...section("Projects", projects),
-      ...section("Education", education),
-      ...section("Certifications", certifications),
-      ...section("Languages", paragraph(languages.join(", "))),
+      ...(look.headerRule ? [look.headerRule] : []),
+      ...section(look, "Summary", paragraph(summary)),
+      ...section(look, "Skills", paragraph(skills.join(", "))),
+      ...section(look, "Experience", experience),
+      ...section(look, "Projects", projects),
+      ...section(look, "Education", education),
+      ...section(look, "Certifications", certifications),
+      ...section(look, "Languages", paragraph(languages.join(", "))),
     ],
-    styles: {
-      name: { fontSize: 18, bold: true },
-      headline: { fontSize: 11, color: "#333", margin: [0, 2, 0, 0] },
-      contact: { fontSize: 9, color: "#333", margin: [0, 4, 0, 0] },
-      heading: { fontSize: 10.5, bold: true, margin: [0, 12, 0, 0] },
-      entryTitle: { fontSize: 10 },
-      dates: { fontSize: 9, color: "#333" },
-      detail: { fontSize: 9, color: "#333", margin: [0, 1, 0, 0] },
-      link: { fontSize: 9, color: "#1a4f8b" },
-      body: { fontSize: 10, lineHeight: 1.2, margin: [0, 2, 0, 0] },
-    },
+    styles: look.styles,
     defaultStyle: { font: "Roboto", fontSize: 10 },
   };
 }

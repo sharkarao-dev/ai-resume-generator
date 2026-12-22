@@ -13,6 +13,14 @@ export const RESUME_LIMITS = {
   links: 5,
 } as const;
 
+/** How the PDF looks. Every template has one column, standard headings and real text. */
+export const RESUME_TEMPLATES = ["classic", "modern", "compact"] as const;
+export type ResumeTemplate = (typeof RESUME_TEMPLATES)[number];
+
+const template = z.enum(RESUME_TEMPLATES, {
+  error: "Template must be classic, modern or compact",
+});
+
 /** Optional text. Forms send "" for an empty field, which is stored as no value. */
 const optionalText = (label: string, max: number = RESUME_LIMITS.shortText) =>
   z
@@ -160,6 +168,8 @@ const language = z.object({
  */
 export const resumeSchema = z.object({
   title: requiredText("Title", RESUME_LIMITS.title),
+  // Left out, a new resume is classic and an existing one keeps its template.
+  template: template.optional(),
   personalInfo: personalInfo.prefault({}),
   education: list(education, "Education", RESUME_LIMITS.entries),
   experience: list(experience, "Experience", RESUME_LIMITS.entries),
@@ -173,6 +183,11 @@ export const resumeSchema = z.object({
 });
 
 export type ResumeInput = z.infer<typeof resumeSchema>;
+
+/** PUT /api/resumes/:id/template */
+export const templateSchema = z.object({ template });
+
+export type TemplateInput = z.infer<typeof templateSchema>;
 
 /** The :id in /api/resumes/:id. */
 export const resumeIdParams = z.object({ id: objectId("Resume ID") });

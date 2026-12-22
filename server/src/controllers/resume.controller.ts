@@ -3,7 +3,7 @@ import { getAuthUser } from "../middlewares/auth.js";
 import * as resumeService from "../services/resume.service.js";
 import { sendSuccess } from "../utils/response.js";
 import type { AiContentInput } from "../validators/ai.validator.js";
-import type { ResumeInput } from "../validators/resume.validator.js";
+import type { ResumeInput, TemplateInput } from "../validators/resume.validator.js";
 
 type WithId = Request<{ id: string }>;
 type WithBody = Request<Record<string, string>, unknown, ResumeInput>;
@@ -32,6 +32,15 @@ export async function updateResume(req: WithIdAndBody, res: Response) {
 export async function deleteResume(req: WithId, res: Response) {
   await resumeService.deleteResume(getAuthUser(req).id, req.params.id);
   sendSuccess(res, "Resume deleted");
+}
+
+export async function saveTemplate(
+  req: Request<{ id: string }, unknown, TemplateInput>,
+  res: Response,
+) {
+  const { id } = getAuthUser(req);
+  const resume = await resumeService.saveTemplate(id, req.params.id, req.body.template);
+  sendSuccess(res, "Template saved", { resume });
 }
 
 export async function saveAiContent(
