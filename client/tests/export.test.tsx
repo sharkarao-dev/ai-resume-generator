@@ -84,13 +84,11 @@ describe("PDF export (FR009)", () => {
   });
 
   it("saves the chosen template and makes the PDF again", async () => {
-    let template = "classic";
     const calls = mockApi({
       ...loggedIn,
       [`GET /api/resumes/${resumeId}`]: ok({ resume: savedResume() }),
       [`PUT /api/resumes/${resumeId}/template`]: (call) => {
-        template = (call.body as { template: string }).template;
-        return ok({ resume: savedResume({ template }) });
+        return ok({ resume: savedResume(call.body as object) });
       },
       [pdfPath]: pdf,
     });
@@ -106,9 +104,22 @@ describe("PDF export (FR009)", () => {
     // Saved first, because the server makes the PDF from the saved template.
     const order = calls.slice(-2).map((call) => call.method);
     expect(order).toEqual(["PUT", "GET"]);
-    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ template: "modern" });
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
+      template: "modern",
+      color: "charcoal",
+    });
     expect(await screen.findByRole("link", { name: "Download PDF" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Modern/ })).toBeChecked();
+
+    // A new colour keeps the template, and makes the PDF again too.
+    await person.click(screen.getByRole("radio", { name: "Navy" }));
+    await waitFor(() => {
+      expect(calls.filter((call) => call.path.startsWith("/api/pdf"))).toHaveLength(3);
+    });
+    expect(calls.filter((call) => call.method === "PUT").at(-1)?.body).toEqual({
+      template: "modern",
+      color: "navy",
+    });
   });
 
   it("goes back to the saved template when a new one cannot be saved", async () => {
