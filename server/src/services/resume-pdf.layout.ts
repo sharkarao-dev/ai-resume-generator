@@ -271,7 +271,7 @@ export function buildResumePdf(
   );
 
   return {
-    info: { title: `${name} – Resume`, author: name, creator: "AI Resume Builder" },
+    info: { title: `${name} – Resume`, author: name, creator: "Resuway" },
     pageSize: "A4",
     pageMargins: [40, 36, 40, 36],
     content: [

@@ -112,7 +112,7 @@ describe("PDF layout helpers", () => {
     expect(buildResumePdf(resume, null).info).toEqual({
       title: "Ayesha Khan – Resume",
       author: "Ayesha Khan",
-      creator: "AI Resume Builder",
+      creator: "Resuway",
     });
   });
 });

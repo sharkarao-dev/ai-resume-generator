@@ -14,7 +14,7 @@ export function createDocsRouter() {
     "/",
     swaggerUi.serve,
     swaggerUi.setup(document, {
-      customSiteTitle: "AI Resume Builder API docs",
+      customSiteTitle: "Resuway API docs",
       swaggerOptions: {
         // Keeps the token after a page reload. It stays in this browser's local storage.
         persistAuthorization: true,
