@@ -99,6 +99,11 @@ function ResumeCards({ resumes, onDelete }: ListProps) {
             <div className="flex flex-1 flex-col px-3 pt-4 pb-2">
               <h2 className="text-2xl font-bold wrap-break-word">{r.title}</h2>
               <p className="mt-1 mb-4 text-slate-700">
+                {r.tailoredFor && (
+                  <span className="block font-medium wrap-break-word">
+                    Tailored for {r.tailoredFor.jobTitle ?? "a job"}
+                  </span>
+                )}
                 <Status resume={r} />
                 <span className="block">{updated(r)}</span>
               </p>

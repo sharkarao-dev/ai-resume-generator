@@ -125,6 +125,9 @@ export function JobPage() {
   const tailored =
     analysis.tailoredContent?.resumeId === analysis.resumeId ? analysis.tailoredContent : undefined;
 
+  // A copy already made for this job: opened as it was saved, not with the first AI draft.
+  const isCopy = matchedResume?.tailoredFor?.analysisId === id;
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -210,12 +213,22 @@ export function JobPage() {
               disabled={busy !== undefined}
               onClick={() => void tailor()}
             >
-              {tailored ? "Tailor again" : "Tailor resume with AI"}
+              {tailored || isCopy ? "Tailor again" : "Tailor resume with AI"}
             </Button>
             {tailored && (
               <ButtonLink to={`/resumes/${matchedResume.id}/ai?analysis=${id}`} variant="secondary">
                 Review tailored content
               </ButtonLink>
+            )}
+            {isCopy && (
+              <>
+                <ButtonLink to={`/resumes/${matchedResume.id}/ai`} variant="secondary">
+                  Open tailored resume
+                </ButtonLink>
+                <ButtonLink to={`/resumes/${matchedResume.id}/export`} variant="secondary">
+                  Export PDF
+                </ButtonLink>
+              </>
             )}
           </div>
         </FormSection>

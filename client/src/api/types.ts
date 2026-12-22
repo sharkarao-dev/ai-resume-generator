@@ -102,9 +102,16 @@ export interface SavedAiContent {
   savedAt: string;
 }
 
+/** The job a resume was copied and tailored for. */
+export interface TailoredFor {
+  analysisId: string;
+  jobTitle: string | null;
+}
+
 export interface Resume extends ResumeInput {
   id: string;
   aiGeneratedContent: SavedAiContent | null;
+  tailoredFor: TailoredFor | null;
   completeness: Completeness;
   createdAt: string;
   updatedAt: string;
@@ -115,6 +122,7 @@ export interface ResumeSummary {
   title: string;
   fullName: string | null;
   completeness: Completeness;
+  tailoredFor: TailoredFor | null;
   createdAt: string;
   updatedAt: string;
 }
