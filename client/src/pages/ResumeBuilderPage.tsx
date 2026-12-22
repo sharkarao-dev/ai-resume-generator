@@ -15,7 +15,7 @@ import {
 } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
 import { Alert, PageLoading } from "../components/Feedback";
-import { PageHeader, SaveBar } from "../components/Page";
+import { PageHeader, PreviewPane, SaveBar } from "../components/Page";
 import { SelectField, TagInput, TextArea, TextField } from "../components/Fields";
 import { EntryList, FormSection } from "../resume/EntryList";
 import { checkCompleteness, emptyResume, LIMITS, toInput, toPayload } from "../resume/resume-form";
@@ -727,8 +727,8 @@ export function ResumeBuilderPage() {
           </SaveBar>
         </form>
 
-        <aside className={`space-y-4 ${tab === "preview" ? "" : "hidden xl:block"}`}>
-          <div className="space-y-4 xl:sticky xl:top-24">
+        <aside className={tab === "preview" ? "" : "hidden xl:block"}>
+          <PreviewPane>
             <Checklist form={form} />
             <ResumePreview resume={form} ai={ai} />
             {ai && (
@@ -737,7 +737,7 @@ export function ResumeBuilderPage() {
                 with AI page.
               </p>
             )}
-          </div>
+          </PreviewPane>
         </aside>
       </div>
     </div>

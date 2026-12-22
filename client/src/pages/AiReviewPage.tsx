@@ -6,7 +6,7 @@ import { GENERATED_SECTIONS, type GeneratedSection, type Resume } from "../api/t
 import { Button, ButtonLink } from "../components/Button";
 import { Alert, BusyScreen, PageLoading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
-import { PageHeader, SaveBar } from "../components/Page";
+import { PageHeader, PreviewPane, SaveBar } from "../components/Page";
 import { TextArea, TextField } from "../components/Fields";
 import { draftFromSaved, mergeGenerated, toAiContentInput, type Draft } from "../resume/ai-draft";
 import { FormSection } from "../resume/EntryList";
@@ -462,9 +462,10 @@ export function AiReviewPage() {
           </SaveBar>
         </div>
 
-        <aside className="xl:sticky xl:top-24 xl:self-start">
-          <h2 className="mb-2 font-semibold text-ink">Preview with your edits</h2>
-          <ResumePreview resume={input} ai={preview} />
+        <aside>
+          <PreviewPane title="Preview with your edits">
+            <ResumePreview resume={input} ai={preview} />
+          </PreviewPane>
         </aside>
       </div>
     </div>

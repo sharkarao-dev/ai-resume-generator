@@ -54,3 +54,24 @@ export function SaveBar({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+/**
+ * The resume preview beside a form. On wide screens it stays in view below the header and
+ * scrolls by itself, so a long resume can be read to its end without moving the form.
+ */
+export function PreviewPane({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <div className="xl:sticky xl:top-24 xl:flex xl:max-h-[calc(100dvh-7rem)] xl:flex-col">
+      {title && <h2 className="mb-2 font-semibold text-ink">{title}</h2>}
+      <div
+        role="region"
+        aria-label="Resume preview"
+        // Focusable, so the keyboard can scroll it.
+        tabIndex={0}
+        className="space-y-4 rounded-3xl xl:min-h-0 xl:overflow-y-auto xl:[scrollbar-width:thin]"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
