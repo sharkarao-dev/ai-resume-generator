@@ -11,7 +11,7 @@ const variants = {
 
 const sizes = {
   md: "min-h-11 px-5 text-[15px]",
-  sm: "min-h-9 px-3 text-sm",
+  sm: "min-h-9 px-3 text-sm max-sm:min-h-11",
 };
 
 const base =
@@ -23,19 +23,32 @@ interface Look {
   size?: keyof typeof sizes;
 }
 
+/** With `busy`, it cannot be pressed and shows that its action is running. */
 export function Button({
   variant = "primary",
   size = "md",
   className = "",
   type = "button",
+  busy = false,
+  disabled,
+  children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & Look) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & Look & { busy?: boolean }) {
   return (
     <button
       type={type}
       className={`${base} ${sizes[size]} ${variants[variant]} ${className}`}
+      disabled={busy || disabled}
       {...props}
-    />
+    >
+      {busy && (
+        <span
+          aria-hidden="true"
+          className="size-4 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current"
+        />
+      )}
+      {children}
+    </button>
   );
 }
 

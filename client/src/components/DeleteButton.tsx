@@ -20,11 +20,11 @@ export function DeleteButton({ name, onDelete }: { name: string; onDelete: () =>
     );
   }
   return (
-    <span className="flex items-center gap-1">
+    <span className="flex items-center gap-1 max-sm:col-span-2 max-sm:*:flex-1">
       <Button
         variant="danger"
         size="sm"
-        disabled={busy}
+        busy={busy}
         onClick={async () => {
           setBusy(true);
           await onDelete();
@@ -37,6 +37,7 @@ export function DeleteButton({ name, onDelete }: { name: string; onDelete: () =>
       <Button
         variant="ghost"
         size="sm"
+        disabled={busy}
         onClick={() => {
           setConfirming(false);
         }}

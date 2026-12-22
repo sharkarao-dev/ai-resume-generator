@@ -15,6 +15,13 @@
   }
 }
 
+/* Where the landing page's road runs sideways: screens wider than tall. */
+@custom-variant sideways {
+  @media (orientation: landscape) and (min-width: 640px) {
+    @slot;
+  }
+}
+
 /* Every colour of the app, by name. The dark values are below. */
 @theme static {
   --font-sans: "Gabarito", ui-sans-serif, system-ui, sans-serif;
@@ -138,15 +145,59 @@
   outline-color: var(--color-accent);
 }
 
-/* Save buttons that stay in reach, above the tabs on phones. */
+/* The space the bars at the top and bottom take, kept clear when the page scrolls to a field. */
+html {
+  scroll-padding-block: 6rem 10rem;
+}
+
+/* Bars at the bottom, from the lowest up: phone tabs, the page's save bar, the last message. */
 .save-bar {
-  bottom: 5.6rem;
-  margin-inline: 0;
-  border-radius: 2rem;
+  bottom: 5.25rem;
+}
+.snackbar {
+  bottom: 5.25rem;
+}
+:has(.save-bar) > .snackbar {
+  bottom: 9.75rem;
 }
 @media (min-width: 1024px) {
-  .save-bar {
+  .save-bar,
+  .snackbar {
     bottom: 1rem;
+  }
+  :has(.save-bar) > .snackbar {
+    bottom: 5.75rem;
+  }
+}
+
+/* Loading signs wait a moment, so quick answers do not make the screen flash. */
+.late {
+  animation: appear 0.2s 0.2s both;
+}
+.rise {
+  animation: rise 0.25s ease-out both;
+}
+.travel {
+  stroke-dasharray: 34 100;
+  animation: travel 1.4s ease-in-out infinite;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+@keyframes travel {
+  from {
+    stroke-dashoffset: 34;
+  }
+  to {
+    stroke-dashoffset: -100;
   }
 }
 
@@ -155,7 +206,13 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* A whole orange line instead of a moving one. */
+  .travel {
+    animation: none;
+    stroke-dasharray: none;
   }
 }

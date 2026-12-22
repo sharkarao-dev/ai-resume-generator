@@ -18,7 +18,11 @@ export function PageHeader({
         </h1>
         {children && <div className="mt-2 max-w-2xl space-y-1 text-slate-600">{children}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:flex-1">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }
@@ -38,6 +42,15 @@ export function EmptyState({
       <h2 className="text-2xl font-bold text-ink">{title}</h2>
       <p className="mt-2 max-w-md text-slate-600">{text}</p>
       <div className="mt-6">{children}</div>
+    </div>
+  );
+}
+
+/** A page's main buttons, kept in reach at the bottom of the screen while it scrolls. */
+export function SaveBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="save-bar sticky z-10 on-brand flex items-center gap-2 rounded-4xl bg-panel p-3 max-sm:gap-1.5 max-sm:p-2 max-sm:*:min-h-12 max-sm:*:flex-auto max-sm:*:px-2 max-sm:*:text-sm max-sm:*:leading-tight">
+      {children}
     </div>
   );
 }
