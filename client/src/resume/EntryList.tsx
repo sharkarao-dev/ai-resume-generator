@@ -38,7 +38,7 @@ export function EntryList<T>({
               <p className="font-semibold text-ink">
                 {noun.charAt(0).toUpperCase() + noun.slice(1)} {index + 1}
               </p>
-              <div className="flex gap-1">
+              <div className="ml-auto flex gap-1">
                 <Button
                   variant="ghost"
                   size="sm"

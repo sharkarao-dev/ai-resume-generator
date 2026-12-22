@@ -4,13 +4,14 @@ import { errorMessage } from "../api/client";
 import { aiApi, jobApi, resumeApi } from "../api/endpoints";
 import { GENERATED_SECTIONS, type GeneratedSection, type Resume } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
-import { Alert, ErrorAlert, PageLoading, Spinner } from "../components/Feedback";
-import { PageHeader } from "../components/Page";
+import { Alert, BusyScreen, PageLoading } from "../components/Feedback";
+import { PageHeader, SaveBar } from "../components/Page";
 import { TextArea, TextField } from "../components/Fields";
 import { draftFromSaved, mergeGenerated, toAiContentInput, type Draft } from "../resume/ai-draft";
 import { FormSection } from "../resume/EntryList";
 import { experienceLabel, LIMITS, toInput } from "../resume/resume-form";
 import { ResumePreview } from "../resume/ResumePreview";
+import { closeSnack, showError, showSuccess } from "../snackbar";
 
 /** Sections the resume has something to write from: no project bullets without projects. */
 function availableSections(resume: Resume): GeneratedSection[] {
@@ -45,7 +46,7 @@ function BulletEditor({
       ) : (
         <ol className="mt-3 space-y-3">
           {bullets.map((bullet, index) => (
-            <li key={index} className="flex items-start gap-2">
+            <li key={index} className="flex items-start gap-2 max-sm:flex-col max-sm:items-stretch">
               <TextArea
                 label={`Bullet point ${String(index + 1)}`}
                 className="flex-1"
@@ -59,7 +60,7 @@ function BulletEditor({
               <Button
                 variant="ghost"
                 size="sm"
-                className="mt-9 text-red-700"
+                className="text-red-700 max-sm:self-end sm:mt-9"
                 aria-label={`Remove bullet point ${String(index + 1)} of ${title}`}
                 onClick={() => {
                   onChange(bullets.filter((_, i) => i !== index));
@@ -175,9 +176,7 @@ export function AiReviewPage() {
   const [loadError, setLoadError] = useState<string>();
   const [chosen, setChosen] = useState<GeneratedSection[]>([...GENERATED_SECTIONS]);
   const [busy, setBusy] = useState<"generate" | GeneratedSection | "save">();
-  const [error, setError] = useState<unknown>();
   const [result, setResult] = useState<{ provider: string; warnings: string[] }>();
-  const [notice, setNotice] = useState<string>();
   // Opened from a job match with ?analysis=: start from the content tailored for that job.
   const [searchParams] = useSearchParams();
   const analysisId = searchParams.get("analysis");
@@ -227,24 +226,25 @@ export function AiReviewPage() {
   if (loadError) return <Alert tone="error" title={loadError} />;
   if (!resume || !draft) return <PageLoading />;
 
-  const fail = (failure: unknown) => {
-    setError(failure);
-  };
-
   const generate = async (sections: GeneratedSection[], label: typeof busy) => {
     setBusy(label);
-    setError(undefined);
-    setNotice(undefined);
+    closeSnack();
     try {
       const { data } = await aiApi.generate({
         resumeId: id,
         targetRole: draft.targetRole.trim() || undefined,
         sections,
       });
-      setDraft(mergeGenerated(draft, data.content, data.sections));
+      // Onto the draft as it is now, not as it was when the writing started.
+      setDraft((now) => now && mergeGenerated(now, data.content, data.sections));
       setResult({ provider: data.provider, warnings: data.warnings });
+      showSuccess(
+        data.warnings.length > 0
+          ? "New content is ready. Some suggestions were removed: see the note at the top."
+          : "New content is ready. Review it, then save it to your resume.",
+      );
     } catch (failure) {
-      fail(failure);
+      showError(failure);
     } finally {
       setBusy(undefined);
     }
@@ -252,14 +252,13 @@ export function AiReviewPage() {
 
   const save = async () => {
     setBusy("save");
-    setError(undefined);
-    setNotice(undefined);
+    closeSnack();
     try {
       const { data } = await resumeApi.saveAiContent(id, toAiContentInput(draft));
       setResume(data.resume);
-      setNotice("Saved to your resume. It is used in the preview and the PDF.");
+      showSuccess("Saved to your resume. It is used in the preview and the PDF.");
     } catch (failure) {
-      fail(failure);
+      showError(failure);
     } finally {
       setBusy(undefined);
     }
@@ -321,8 +320,9 @@ export function AiReviewPage() {
           title="No tailored content was found for this resume, so your saved content is shown."
         />
       )}
-      {error !== undefined && <ErrorAlert error={error} />}
-      {notice && <Alert tone="success" title={notice} />}
+      {busy && busy !== "save" && (
+        <BusyScreen title="Writing with AI" text="This can take a few seconds." />
+      )}
       {result?.provider === "demo" && (
         <Alert
           tone="info"
@@ -381,7 +381,6 @@ export function AiReviewPage() {
               >
                 Generate
               </Button>
-              {busy === "generate" && <Spinner label="Writing… this can take a few seconds" />}
             </div>
           </FormSection>
 
@@ -445,8 +444,13 @@ export function AiReviewPage() {
             </FormSection>
           )}
 
-          <div className="save-bar sticky bottom-0 z-10 on-brand -mx-4 flex flex-wrap items-center gap-2 bg-panel px-4 py-3 max-sm:gap-1.5 max-sm:px-2.5 max-sm:*:px-3 max-sm:*:text-sm sm:mx-0 sm:rounded-3xl lg:bottom-4">
-            <Button variant="accent" disabled={busy !== undefined} onClick={() => void save()}>
+          <SaveBar>
+            <Button
+              variant="accent"
+              busy={busy === "save"}
+              disabled={busy !== undefined}
+              onClick={() => void save()}
+            >
               {busy === "save" ? "Saving…" : "Save to resume"}
             </Button>
             <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
@@ -455,10 +459,10 @@ export function AiReviewPage() {
             <ButtonLink to={`/resumes/${id}/edit`} variant="secondary">
               Edit profile
             </ButtonLink>
-          </div>
+          </SaveBar>
         </div>
 
-        <aside className="xl:sticky xl:top-6 xl:self-start">
+        <aside className="xl:sticky xl:top-24 xl:self-start">
           <h2 className="mb-2 font-semibold text-ink">Preview with your edits</h2>
           <ResumePreview resume={input} ai={preview} />
         </aside>
@@ -485,7 +489,6 @@ function RegenerateButton({
       >
         Regenerate {SECTION_NAMES[section].toLowerCase()}
       </Button>
-      {busy === section && <Spinner label="Writing…" />}
     </div>
   );
 }

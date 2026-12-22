@@ -7,6 +7,7 @@ import { ButtonLink } from "../components/Button";
 import { DeleteButton } from "../components/DeleteButton";
 import { Alert, PageLoading } from "../components/Feedback";
 import { EmptyState, PageHeader } from "../components/Page";
+import { showError, showSuccess } from "../snackbar";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
@@ -35,7 +36,7 @@ function Actions({
     tabIndex: done ? undefined : -1,
   };
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
       <ButtonLink
         to={`/resumes/${resume.id}/edit`}
         size="sm"
@@ -83,24 +84,20 @@ interface ListProps {
   onDelete: (resume: ResumeSummary) => Promise<void>;
 }
 
-/** On phones the cards slide sideways. */
 function ResumeCards({ resumes, onDelete }: ListProps) {
   return (
     <>
-      <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:px-0">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
         {resumes.map((r, i) => (
-          <li
-            key={r.id}
-            className="flex w-[82vw] max-w-sm shrink-0 snap-center flex-col rounded-4xl bg-white p-3 lg:w-auto lg:max-w-none"
-          >
+          <li key={r.id} className="flex min-w-0 flex-col rounded-4xl bg-white p-3">
             <div
-              className="h-60 overflow-hidden rounded-3xl px-8 pt-7"
+              className="h-44 overflow-hidden rounded-3xl px-8 pt-7 sm:h-60"
               style={{ background: `var(--color-tray-${String((i % 3) + 1)})` }}
             >
               <PageSketch resume={r} />
             </div>
             <div className="flex flex-1 flex-col px-3 pt-4 pb-2">
-              <h2 className="text-2xl font-bold">{r.title}</h2>
+              <h2 className="text-2xl font-bold wrap-break-word">{r.title}</h2>
               <p className="mt-1 mb-4 text-slate-700">
                 <Status resume={r} />
                 <span className="block">{updated(r)}</span>
@@ -117,7 +114,7 @@ function ResumeCards({ resumes, onDelete }: ListProps) {
           <h2 className="text-3xl font-bold">{JOB_TITLE}</h2>
           <p className="mt-2 max-w-lg">{JOB_TEXT}</p>
         </div>
-        <ButtonLink to="/jobs/new" variant="accent">
+        <ButtonLink to="/jobs/new" variant="accent" className="max-sm:w-full">
           Match a job
         </ButtonLink>
       </section>
@@ -128,7 +125,6 @@ export function DashboardPage() {
   const { user } = useAuth();
   const [resumes, setResumes] = useState<ResumeSummary[]>();
   const [error, setError] = useState<string>();
-  const [notice, setNotice] = useState<string>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -146,14 +142,12 @@ export function DashboardPage() {
   }, []);
 
   const remove = async (resume: ResumeSummary) => {
-    setNotice(undefined);
-    setError(undefined);
     try {
       await resumeApi.remove(resume.id);
       setResumes((current) => current?.filter((item) => item.id !== resume.id));
-      setNotice(`"${resume.title}" was deleted.`);
+      showSuccess(`"${resume.title}" was deleted.`);
     } catch (failure) {
-      setError(errorMessage(failure));
+      showError(failure);
     }
   };
 
@@ -164,7 +158,6 @@ export function DashboardPage() {
         actions={<ButtonLink to="/resumes/new">New resume</ButtonLink>}
       />
       {error && <Alert tone="error" title={error} />}
-      {notice && <Alert tone="success" title={notice} />}
       {!resumes && !error && <PageLoading />}
       {resumes?.length === 0 && (
         <EmptyState

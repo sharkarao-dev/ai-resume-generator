@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useBlocker, useLocation, useNavigate, useParams } from "react-router";
+import { useBlocker, useNavigate, useParams } from "react-router";
 import { errorMessage } from "../api/client";
 import { resumeApi } from "../api/endpoints";
 import {
@@ -14,12 +14,13 @@ import {
   type SavedAiContent,
 } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
-import { Alert, ErrorAlert, PageLoading } from "../components/Feedback";
-import { PageHeader } from "../components/Page";
+import { Alert, PageLoading } from "../components/Feedback";
+import { PageHeader, SaveBar } from "../components/Page";
 import { SelectField, TagInput, TextArea, TextField } from "../components/Fields";
 import { EntryList, FormSection } from "../resume/EntryList";
 import { checkCompleteness, emptyResume, LIMITS, toInput, toPayload } from "../resume/resume-form";
 import { ResumePreview } from "../resume/ResumePreview";
+import { closeSnack, showError, showSuccess } from "../snackbar";
 
 const DESCRIPTION_HINT = "One point per line. Start lines with - to make a bulleted list.";
 
@@ -510,11 +511,6 @@ export function ResumeBuilderPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState<ResumeInput | undefined>(id ? undefined : emptyResume());
   const [loadError, setLoadError] = useState<string>();
-  const [saveError, setSaveError] = useState<unknown>();
-  const location = useLocation();
-  const [notice, setNotice] = useState<string | undefined>(
-    (location.state as { notice?: string } | null)?.notice,
-  );
   const [saving, setSaving] = useState(false);
   // Saved AI content, shown in the preview as the PDF will show it.
   const [ai, setAi] = useState<SavedAiContent | null>(null);
@@ -525,7 +521,6 @@ export function ResumeBuilderPage() {
   useEffect(() => {
     current.current = form;
   });
-  const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -562,8 +557,7 @@ export function ResumeBuilderPage() {
 
   const save = async () => {
     setSaving(true);
-    setSaveError(undefined);
-    setNotice(undefined);
+    closeSnack();
     try {
       const payload = toPayload(form);
       const { data } = id ? await resumeApi.update(id, payload) : await resumeApi.create(payload);
@@ -572,16 +566,12 @@ export function ResumeBuilderPage() {
       current.current = input;
       setForm(input);
       setAi(data.resume.aiGeneratedContent);
-      setNotice("Resume saved.");
+      showSuccess("Resume saved.");
       if (!id) {
-        void navigate(`/resumes/${data.resume.id}/edit`, {
-          replace: true,
-          state: { notice: "Resume saved." },
-        });
+        void navigate(`/resumes/${data.resume.id}/edit`, { replace: true });
       }
     } catch (failure) {
-      setSaveError(failure);
-      top.current?.scrollIntoView({ behavior: "smooth" });
+      showError(failure);
     } finally {
       setSaving(false);
     }
@@ -590,13 +580,17 @@ export function ResumeBuilderPage() {
   const completeness = checkCompleteness(form);
 
   return (
-    <div className="space-y-6" ref={top}>
+    <div className="space-y-6">
       <LeaveGuard when={hasChanges} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageHeader title={id ? "Edit resume" : "New resume"}>
           <p>Fields marked * are required. You can save a draft at any time.</p>
         </PageHeader>
-        <div className="flex rounded-full bg-white p-1 xl:hidden" role="tablist" aria-label="View">
+        <div
+          className="flex rounded-full bg-white p-1 max-sm:w-full max-sm:*:flex-1 xl:hidden"
+          role="tablist"
+          aria-label="View"
+        >
           {(["edit", "preview"] as const).map((view) => (
             <button
               key={view}
@@ -615,9 +609,6 @@ export function ResumeBuilderPage() {
           ))}
         </div>
       </div>
-
-      {saveError !== undefined && <ErrorAlert error={saveError} />}
-      {notice && <Alert tone="success" title={notice} />}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <form
@@ -719,8 +710,8 @@ export function ResumeBuilderPage() {
             {(item, update) => <LanguageFields item={item} update={update} />}
           </EntryList>
 
-          <div className="save-bar sticky bottom-0 z-10 on-brand -mx-4 flex flex-wrap items-center gap-2 bg-panel px-4 py-3 max-sm:gap-1.5 max-sm:px-2.5 max-sm:*:px-3 max-sm:*:text-sm sm:mx-0 sm:rounded-3xl lg:bottom-4">
-            <Button type="submit" variant="accent" disabled={saving}>
+          <SaveBar>
+            <Button type="submit" variant="accent" busy={saving}>
               {saving ? "Saving…" : "Save resume"}
             </Button>
             {id && completeness.isComplete && (
@@ -733,11 +724,11 @@ export function ResumeBuilderPage() {
                 </ButtonLink>
               </>
             )}
-          </div>
+          </SaveBar>
         </form>
 
         <aside className={`space-y-4 ${tab === "preview" ? "" : "hidden xl:block"}`}>
-          <div className="space-y-4 xl:sticky xl:top-6">
+          <div className="space-y-4 xl:sticky xl:top-24">
             <Checklist form={form} />
             <ResumePreview resume={form} ai={ai} />
             {ai && (

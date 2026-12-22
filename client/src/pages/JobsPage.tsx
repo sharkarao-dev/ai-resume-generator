@@ -5,12 +5,13 @@ import { jobApi } from "../api/endpoints";
 import type { JobAnalysisSummary } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
 import { DeleteButton } from "../components/DeleteButton";
-import { Alert, ErrorAlert, PageLoading, Spinner } from "../components/Feedback";
+import { Alert, BusyScreen, PageLoading } from "../components/Feedback";
 import { TextArea, TextField } from "../components/Fields";
 import { EmptyState, PageHeader } from "../components/Page";
 import { descriptionProblem, JOB_LIMITS } from "../jobs/job-score";
 import { ScoreBadge } from "../jobs/ScoreReport";
 import { FormSection } from "../resume/EntryList";
+import { closeSnack, showError, showSuccess } from "../snackbar";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
@@ -25,14 +26,14 @@ function JobRow({
   return (
     <li className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-3xl bg-white p-5 sm:p-6">
       <ScoreBadge score={job.atsScore} />
-      <div className="min-w-0 flex-1 basis-52">
+      <div className="min-w-0 flex-1 basis-40">
         <h3 className="text-xl font-semibold wrap-break-word text-ink">{title}</h3>
         <p className="mt-1 text-slate-600">
           {job.keywordCount} {job.keywordCount === 1 ? "keyword" : "keywords"} found · Analyzed{" "}
           {dateFormat.format(new Date(job.createdAt))}
         </p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="grid grid-cols-2 gap-2 max-sm:w-full sm:flex sm:items-center">
         <ButtonLink
           to={`/jobs/${job.id}`}
           size="sm"
@@ -51,7 +52,6 @@ function JobRow({
 export function JobsPage() {
   const [jobs, setJobs] = useState<JobAnalysisSummary[]>();
   const [error, setError] = useState<string>();
-  const [notice, setNotice] = useState<string>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,14 +69,12 @@ export function JobsPage() {
   }, []);
 
   const remove = async (job: JobAnalysisSummary) => {
-    setNotice(undefined);
-    setError(undefined);
     try {
       await jobApi.remove(job.id);
       setJobs((current) => current?.filter((item) => item.id !== job.id));
-      setNotice(`"${job.jobTitle ?? "Untitled job"}" was deleted.`);
+      showSuccess(`"${job.jobTitle ?? "Untitled job"}" was deleted.`);
     } catch (failure) {
-      setError(errorMessage(failure));
+      showError(failure);
     }
   };
 
@@ -89,7 +87,6 @@ export function JobsPage() {
         <p>Paste a job description to see what it asks for and how well a resume matches it.</p>
       </PageHeader>
       {error && <Alert tone="error" title={error} />}
-      {notice && <Alert tone="success" title={notice} />}
       {!jobs && !error && <PageLoading />}
       {jobs?.length === 0 && (
         <EmptyState
@@ -116,12 +113,11 @@ export function NewJobPage() {
   const [jobTitle, setJobTitle] = useState("");
   const [description, setDescription] = useState("");
   const [problem, setProblem] = useState<string>();
-  const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: { preventDefault: () => void }) => {
     event.preventDefault();
-    setError(undefined);
+    closeSnack();
     const found = descriptionProblem(description);
     setProblem(found);
     if (found) return;
@@ -133,7 +129,7 @@ export function NewJobPage() {
       });
       await navigate(`/jobs/${data.analysis.id}`, { state: { warnings: data.warnings } });
     } catch (failure) {
-      setError(failure);
+      showError(failure);
       setBusy(false);
     }
   };
@@ -147,7 +143,9 @@ export function NewJobPage() {
           Google Gemini.
         </p>
       </PageHeader>
-      {error !== undefined && <ErrorAlert error={error} />}
+      {busy && (
+        <BusyScreen title="Reading the job description" text="This can take a few seconds." />
+      )}
       <FormSection title="Job description">
         <TextField
           label="Job title (optional)"
@@ -173,12 +171,11 @@ export function NewJobPage() {
         />
         {problem && <Alert tone="error" title={problem} />}
       </FormSection>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={busy}>
+      <div className="flex flex-wrap items-center gap-3 max-sm:*:flex-1">
+        <Button type="submit" busy={busy}>
           Analyze job
         </Button>
-        {busy && <Spinner label="Reading the job description… this can take a few seconds" />}
-        <ButtonLink to="/jobs" variant="ghost" className="ml-auto">
+        <ButtonLink to="/jobs" variant="ghost" className="sm:ml-auto">
           Cancel
         </ButtonLink>
       </div>

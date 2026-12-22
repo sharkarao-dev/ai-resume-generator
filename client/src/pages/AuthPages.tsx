@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/auth-context";
 import { Button } from "../components/Button";
-import { Alert, ErrorAlert } from "../components/Feedback";
+import { Alert } from "../components/Feedback";
 import { PasswordField, TextField } from "../components/Fields";
 import { SampleResume } from "../components/SampleResume";
+import { closeSnack, showError } from "../snackbar";
 
 /** Where to go after logging in: the page the user asked for, if it is one of ours. */
 function returnPath(state: unknown): string {
@@ -34,21 +35,19 @@ function AuthCard({ title, children }: { title: string; children: React.ReactNod
 }
 
 function useSubmit(action: () => Promise<void>) {
-  const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const submit = async (event: { preventDefault: () => void }) => {
     event.preventDefault();
     setBusy(true);
-    setError(undefined);
+    closeSnack();
     try {
       await action();
     } catch (failure) {
-      setError(failure);
+      showError(failure);
       setBusy(false);
     }
   };
-  const alert = error !== undefined && <ErrorAlert error={error} />;
-  return { submit, busy, alert };
+  return { submit, busy };
 }
 
 export function LoginPage() {
@@ -57,7 +56,7 @@ export function LoginPage() {
   const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { submit, busy, alert } = useSubmit(async () => {
+  const { submit, busy } = useSubmit(async () => {
     await login(email, password);
     void navigate(returnPath(location.state), { replace: true });
   });
@@ -65,10 +64,9 @@ export function LoginPage() {
   return (
     <AuthCard title="Log in">
       <form onSubmit={submit} className="space-y-4" noValidate>
-        {sessionExpired && !alert && (
+        {sessionExpired && (
           <Alert tone="info" title="Your session has ended. Please log in again." />
         )}
-        {alert}
         <TextField
           label="Email"
           type="email"
@@ -88,7 +86,7 @@ export function LoginPage() {
             setPassword(event.target.value);
           }}
         />
-        <Button type="submit" className="w-full" disabled={busy}>
+        <Button type="submit" className="w-full" busy={busy}>
           {busy ? "Logging in…" : "Log in"}
         </Button>
       </form>
@@ -108,7 +106,7 @@ export function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { submit, busy, alert } = useSubmit(async () => {
+  const { submit, busy } = useSubmit(async () => {
     await register(name, email, password);
     void navigate("/dashboard", { replace: true });
   });
@@ -116,7 +114,6 @@ export function RegisterPage() {
   return (
     <AuthCard title="Create your account">
       <form onSubmit={submit} className="space-y-4" noValidate>
-        {alert}
         <TextField
           label="Full name"
           autoComplete="name"
@@ -147,7 +144,7 @@ export function RegisterPage() {
             setPassword(event.target.value);
           }}
         />
-        <Button type="submit" className="w-full" disabled={busy}>
+        <Button type="submit" className="w-full" busy={busy}>
           {busy ? "Creating account…" : "Create account"}
         </Button>
       </form>

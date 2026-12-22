@@ -4,11 +4,12 @@ import { errorMessage } from "../api/client";
 import { jobApi, resumeApi } from "../api/endpoints";
 import type { JobAnalysis, ResumeSummary } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
-import { Alert, ErrorAlert, PageLoading, Spinner } from "../components/Feedback";
+import { Alert, BusyScreen, PageLoading } from "../components/Feedback";
 import { SelectField } from "../components/Fields";
 import { PageHeader } from "../components/Page";
 import { KeywordList, ScoreReport } from "../jobs/ScoreReport";
 import { FormSection } from "../resume/EntryList";
+import { closeSnack, showError } from "../snackbar";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
@@ -58,7 +59,6 @@ export function JobPage() {
   const [resumes, setResumes] = useState<ResumeSummary[]>();
   const [resumeId, setResumeId] = useState("");
   const [loadError, setLoadError] = useState<string>();
-  const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState<"match" | "tailor">();
 
   useEffect(() => {
@@ -92,12 +92,12 @@ export function JobPage() {
 
   const match = async () => {
     setBusy("match");
-    setError(undefined);
+    closeSnack();
     try {
       const { data } = await jobApi.match({ analysisId: id, resumeId });
       setAnalysis(data.analysis);
     } catch (failure) {
-      setError(failure);
+      showError(failure);
     } finally {
       setBusy(undefined);
     }
@@ -105,12 +105,12 @@ export function JobPage() {
 
   const tailor = async () => {
     setBusy("tailor");
-    setError(undefined);
+    closeSnack();
     try {
       const { data } = await jobApi.tailor(id);
       await navigate(`/resumes/${data.resumeId}/ai?analysis=${id}`);
     } catch (failure) {
-      setError(failure);
+      showError(failure);
       setBusy(undefined);
     }
   };
@@ -149,7 +149,10 @@ export function JobPage() {
       {warnings.length > 0 && (
         <Alert tone="warning" title="Checked the AI's answer" items={warnings} />
       )}
-      {error !== undefined && <ErrorAlert error={error} />}
+      {busy === "match" && <BusyScreen title="Scoring your resume" text="Almost there." />}
+      {busy === "tailor" && (
+        <BusyScreen title="Tailoring your resume" text="This can take a few seconds." />
+      )}
 
       <FormSection
         title="Match a resume"
@@ -164,7 +167,7 @@ export function JobPage() {
           <div className="flex flex-wrap items-end gap-3">
             <SelectField
               label="Resume"
-              className="min-w-0 flex-1"
+              className="min-w-0 flex-1 max-sm:basis-full"
               options={resumes.map((resume) => ({
                 value: resume.id,
                 label: resume.completeness.isComplete ? resume.title : `${resume.title} (draft)`,
@@ -174,10 +177,14 @@ export function JobPage() {
                 setResumeId(event.target.value);
               }}
             />
-            <Button disabled={busy !== undefined || !resumeId} onClick={() => void match()}>
+            <Button
+              className="max-sm:w-full"
+              busy={busy === "match"}
+              disabled={busy !== undefined || !resumeId}
+              onClick={() => void match()}
+            >
               {analysis.resumeId === resumeId ? "Match again" : "Match"}
             </Button>
-            {busy === "match" && <Spinner label="Scoring…" />}
           </div>
         )}
       </FormSection>
@@ -197,8 +204,12 @@ export function JobPage() {
           {tailored && tailored.suggestions.length > 0 && (
             <TextList title="Suggestions" items={tailored.suggestions} />
           )}
-          <div className="flex flex-wrap items-center gap-3">
-            <Button disabled={busy !== undefined} onClick={() => void tailor()}>
+          <div className="flex flex-wrap items-center gap-3 max-sm:*:w-full">
+            <Button
+              busy={busy === "tailor"}
+              disabled={busy !== undefined}
+              onClick={() => void tailor()}
+            >
               {tailored ? "Tailor again" : "Tailor resume with AI"}
             </Button>
             {tailored && (
@@ -206,7 +217,6 @@ export function JobPage() {
                 Review tailored content
               </ButtonLink>
             )}
-            {busy === "tailor" && <Spinner label="Writing… this can take a few seconds" />}
           </div>
         </FormSection>
       )}

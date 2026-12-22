@@ -3,14 +3,15 @@ import { Link, useParams } from "react-router";
 import { errorMessage } from "../api/client";
 import { pdfApi, resumeApi } from "../api/endpoints";
 import type { PdfContent, Resume } from "../api/types";
-import { ButtonLink, DownloadLink } from "../components/Button";
-import { Alert, ErrorAlert, PageLoading, Spinner } from "../components/Feedback";
+import { Button, ButtonLink, DownloadLink } from "../components/Button";
+import { Alert, PageLoading, PanelLoading } from "../components/Feedback";
 import { PageHeader } from "../components/Page";
 import { FormSection } from "../resume/EntryList";
+import { closeSnack, showError } from "../snackbar";
 
-/** A PDF, or the error making it, for one content choice. */
+/** A PDF, or that it could not be made, for one content choice. */
 type PdfResult =
-  { content: PdfContent; url: string; fileName: string } | { content: PdfContent; error: unknown };
+  { content: PdfContent; url: string; fileName: string } | { content: PdfContent; failed: true };
 
 /** Shows the resume's PDF and offers it for download (FR009, UC006). */
 export function ExportPage() {
@@ -19,6 +20,7 @@ export function ExportPage() {
   const [loadError, setLoadError] = useState<string>();
   const [content, setContent] = useState<PdfContent>("ai");
   const [result, setResult] = useState<PdfResult>();
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,13 +52,15 @@ export function ExportPage() {
         setResult({ content, url, fileName });
       })
       .catch((failure: unknown) => {
-        if (!controller.signal.aborted) setResult({ content, error: failure });
+        if (controller.signal.aborted) return;
+        setResult({ content, failed: true });
+        showError(failure);
       });
     return () => {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id, content, ready]);
+  }, [id, content, ready, attempt]);
 
   if (loadError) return <Alert tone="error" title={loadError} />;
   if (!resume) return <PageLoading />;
@@ -79,7 +83,7 @@ export function ExportPage() {
   // A result for the other content choice is old: the new one is still being made.
   const current = result?.content === content ? result : undefined;
   const pdf = current && "url" in current ? current : undefined;
-  const pdfError = current && "error" in current ? current.error : undefined;
+  const failed = current !== undefined && !pdf;
 
   return (
     <div className="space-y-6">
@@ -152,14 +156,24 @@ export function ExportPage() {
                 Download PDF
               </DownloadLink>
             ) : (
-              !pdfError && <Spinner label="Making your PDF…" />
+              <Button
+                className="w-full"
+                busy={!failed}
+                onClick={() => {
+                  closeSnack();
+                  setResult(undefined);
+                  setAttempt(attempt + 1);
+                }}
+              >
+                {failed ? "Try again" : "Making your PDF…"}
+              </Button>
             )}
             {pdf && <p className="text-sm text-slate-600">Saved as {pdf.fileName}</p>}
           </div>
-          {pdfError !== undefined && <ErrorAlert error={pdfError} />}
         </div>
 
         <section aria-label="PDF preview" className="space-y-2">
+          {!current && <PanelLoading className="h-[75vh]" />}
           {pdf && (
             <>
               <iframe
