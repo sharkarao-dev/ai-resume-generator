@@ -17,12 +17,15 @@ export function Route() {
   const at = wide ? 0.68 : 0.33;
   const text = wide ? 0.25 : 0.79;
   const swing = wide ? 0.33 : 0.4;
-  const path = (d: number) =>
+  const wave = (d: number) =>
     across * (0.5 + swing * Math.cos((Math.PI * (d - text * along)) / along));
+  // On phones the road starts above the scene, coming in from the left below the headline.
+  const lead = wide ? 0 : -150;
+  const path = (d: number) => (d < 0 && !wide ? wave(d) - 0.0045 * d * d : wave(d));
   const here = (q + at) * along;
   const end = (steps.length - 1 + at) * along;
-  const points = Array.from({ length: 121 }, (_, i) => {
-    const d = (end * i) / 120;
+  const points = Array.from({ length: 241 }, (_, i) => {
+    const d = lead + ((end - lead) * i) / 240;
     const c = path(d);
     return wide ? `${d.toFixed(1)},${c.toFixed(1)}` : `${c.toFixed(1)},${d.toFixed(1)}`;
   }).join(" ");
@@ -37,7 +40,10 @@ export function Route() {
   const size = wide ? { w: total, h } : { w, h: total };
   return (
     <section ref={box} aria-label="How it works" className="h-[520svh]">
-      <div ref={stage} className="sticky top-0 h-svh overflow-hidden bg-scene">
+      <div
+        ref={stage}
+        className={`sticky top-0 h-svh bg-scene ${wide ? "overflow-hidden" : "[clip-path:inset(-160px_0_0_0)]"}`}
+      >
         <div
           className="absolute top-0 left-0"
           style={{
@@ -52,14 +58,14 @@ export function Route() {
             aria-hidden="true"
             width={size.w}
             height={size.h}
-            className="absolute inset-0"
+            className="absolute inset-0 overflow-visible"
             fill="none"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
             <defs>
               <clipPath id="travelled">
-                <rect width={wide ? here : size.w} height={wide ? size.h : here} />
+                <rect y={lead} width={wide ? here : size.w} height={wide ? size.h : here - lead} />
               </clipPath>
             </defs>
             <polyline points={points} stroke="var(--color-road)" strokeWidth={wide ? 46 : 30} />
@@ -99,7 +105,7 @@ export function Route() {
                     : {
                         top: (i + 0.68) * h,
                         width: w * 0.68,
-                        ...(low ? { left: 20 } : { right: 12 }),
+                        ...(low ? { left: 16 } : { right: 16 }),
                       }),
                 }}
               >
