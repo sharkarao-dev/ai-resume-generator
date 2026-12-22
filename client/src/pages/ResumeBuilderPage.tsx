@@ -15,6 +15,7 @@ import {
 } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
 import { Alert, ErrorAlert, PageLoading } from "../components/Feedback";
+import { PageHeader } from "../components/Page";
 import { SelectField, TagInput, TextArea, TextField } from "../components/Fields";
 import { EntryList, FormSection } from "../resume/EntryList";
 import { checkCompleteness, emptyResume, LIMITS, toInput, toPayload } from "../resume/resume-form";
@@ -25,8 +26,8 @@ const DESCRIPTION_HINT = "One point per line. Start lines with - to make a bulle
 function Checklist({ form }: { form: ResumeInput }) {
   const { isComplete, missing } = checkCompleteness(form);
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
-      <p className="font-medium text-slate-900">
+    <div className="rounded-3xl bg-accent-soft p-5">
+      <p className="font-semibold text-ink">
         {isComplete ? "Ready for AI writing and PDF export" : "Needed before AI writing and export"}
       </p>
       {isComplete ? (
@@ -35,7 +36,7 @@ function Checklist({ form }: { form: ResumeInput }) {
         <ul className="mt-2 space-y-1 text-slate-700">
           {missing.map((item) => (
             <li key={item} className="flex items-center gap-2">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-amber-500" />
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-route" />
               {item}
             </li>
           ))}
@@ -287,10 +288,10 @@ function ExperienceFields({
           set({ endDate: event.target.value });
         }}
       />
-      <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
+      <label className="flex items-center gap-2.5 sm:col-span-2">
         <input
           type="checkbox"
-          className="size-4 rounded border-slate-300 text-indigo-600"
+          className="size-5 accent-brand-600"
           checked={item.current ?? false}
           onChange={(event) => {
             set({ current: event.target.checked });
@@ -473,10 +474,10 @@ function LeaveGuard({ when }: { when: () => boolean }) {
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="leave-title"
-      className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
-        <h2 id="leave-title" className="font-semibold text-slate-900">
+      <div className="w-full max-w-sm rounded-3xl bg-white p-7 shadow-xl">
+        <h2 id="leave-title" className="text-xl font-semibold">
           Leave without saving?
         </h2>
         <p className="mt-2 text-sm text-slate-600">Your changes to this resume will be lost.</p>
@@ -592,15 +593,10 @@ export function ResumeBuilderPage() {
     <div className="space-y-6" ref={top}>
       <LeaveGuard when={hasChanges} />
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">
-            {id ? "Edit resume" : "New resume"}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Fields marked * are required. You can save a draft at any time.
-          </p>
-        </div>
-        <div className="flex gap-2 lg:hidden" role="tablist" aria-label="View">
+        <PageHeader title={id ? "Edit resume" : "New resume"}>
+          <p>Fields marked * are required. You can save a draft at any time.</p>
+        </PageHeader>
+        <div className="flex rounded-full bg-white p-1 xl:hidden" role="tablist" aria-label="View">
           {(["edit", "preview"] as const).map((view) => (
             <button
               key={view}
@@ -610,10 +606,8 @@ export function ResumeBuilderPage() {
               onClick={() => {
                 setTab(view);
               }}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                tab === view
-                  ? "bg-indigo-600 text-white"
-                  : "bg-white text-slate-700 ring-1 ring-slate-300"
+              className={`min-h-10 rounded-full px-5 font-semibold ${
+                tab === view ? "bg-brand-600 text-white" : "text-slate-700"
               }`}
             >
               {view === "edit" ? "Edit" : "Preview"}
@@ -625,9 +619,9 @@ export function ResumeBuilderPage() {
       {saveError !== undefined && <ErrorAlert error={saveError} />}
       {notice && <Alert tone="success" title={notice} />}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <form
-          className={`space-y-6 ${tab === "edit" ? "" : "hidden lg:block"}`}
+          className={`space-y-6 ${tab === "edit" ? "" : "hidden xl:block"}`}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -725,8 +719,8 @@ export function ResumeBuilderPage() {
             {(item, update) => <LanguageFields item={item} update={update} />}
           </EntryList>
 
-          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
-            <Button type="submit" disabled={saving}>
+          <div className="save-bar sticky bottom-0 z-10 on-brand -mx-4 flex flex-wrap items-center gap-2 bg-panel px-4 py-3 max-sm:gap-1.5 max-sm:px-2.5 max-sm:*:px-3 max-sm:*:text-sm sm:mx-0 sm:rounded-3xl lg:bottom-4">
+            <Button type="submit" variant="accent" disabled={saving}>
               {saving ? "Saving…" : "Save resume"}
             </Button>
             {id && completeness.isComplete && (
@@ -742,12 +736,12 @@ export function ResumeBuilderPage() {
           </div>
         </form>
 
-        <aside className={`space-y-4 ${tab === "preview" ? "" : "hidden lg:block"}`}>
-          <div className="space-y-4 lg:sticky lg:top-6">
+        <aside className={`space-y-4 ${tab === "preview" ? "" : "hidden xl:block"}`}>
+          <div className="space-y-4 xl:sticky xl:top-6">
             <Checklist form={form} />
             <ResumePreview resume={form} ai={ai} />
             {ai && (
-              <p className="text-xs text-slate-500">
+              <p className="text-sm text-slate-600">
                 The preview uses the AI content you saved, as the PDF will. Change it on the Write
                 with AI page.
               </p>

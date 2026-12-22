@@ -5,6 +5,7 @@ import { aiApi, jobApi, resumeApi } from "../api/endpoints";
 import { GENERATED_SECTIONS, type GeneratedSection, type Resume } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
 import { Alert, ErrorAlert, PageLoading, Spinner } from "../components/Feedback";
+import { PageHeader } from "../components/Page";
 import { TextArea, TextField } from "../components/Fields";
 import { draftFromSaved, mergeGenerated, toAiContentInput, type Draft } from "../resume/ai-draft";
 import { FormSection } from "../resume/EntryList";
@@ -37,12 +38,10 @@ function BulletEditor({
   onChange: (bullets: string[]) => void;
 }) {
   return (
-    <div className="rounded-lg border border-slate-200 p-4">
-      <p className="text-sm font-medium text-slate-800">{title}</p>
+    <div className="rounded-2xl bg-ground p-4 sm:p-5">
+      <p className="font-semibold text-ink">{title}</p>
       {bullets.length === 0 ? (
-        <p className="mt-1 text-sm text-slate-500">
-          No bullet points: your own description is used.
-        </p>
+        <p className="mt-1 text-slate-600">No bullet points: your own description is used.</p>
       ) : (
         <ol className="mt-3 space-y-3">
           {bullets.map((bullet, index) => (
@@ -59,7 +58,8 @@ function BulletEditor({
               />
               <Button
                 variant="ghost"
-                className="mt-6 px-2 text-red-700"
+                size="sm"
+                className="mt-9 text-red-700"
                 aria-label={`Remove bullet point ${String(index + 1)} of ${title}`}
                 onClick={() => {
                   onChange(bullets.filter((_, i) => i !== index));
@@ -106,15 +106,13 @@ function SkillsEditor({
   return (
     <div className="space-y-3">
       {skills.length === 0 ? (
-        <p className="text-sm text-slate-500">
-          No skills chosen: all your profile skills are used.
-        </p>
+        <p className="text-slate-600">No skills chosen: all your profile skills are used.</p>
       ) : (
         <ol className="space-y-1">
           {skills.map((skill, index) => (
             <li
               key={skill}
-              className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-sm"
+              className="flex items-center justify-between gap-2 rounded-2xl bg-ground py-1 pr-1.5 pl-4"
             >
               <span>
                 {index + 1}. {skill}
@@ -122,7 +120,7 @@ function SkillsEditor({
               <span className="flex gap-1">
                 <Button
                   variant="ghost"
-                  className="px-2 py-0.5"
+                  size="sm"
                   disabled={index === 0}
                   aria-label={`Move ${skill} up`}
                   onClick={() => {
@@ -133,7 +131,8 @@ function SkillsEditor({
                 </Button>
                 <Button
                   variant="ghost"
-                  className="px-2 py-0.5 text-red-700"
+                  size="sm"
+                  className="text-red-700"
                   aria-label={`Remove ${skill}`}
                   onClick={() => {
                     onChange(skills.filter((item) => item !== skill));
@@ -148,13 +147,13 @@ function SkillsEditor({
       )}
       {unused.length > 0 && (
         <div>
-          <p className="text-xs text-slate-600">Add from your profile:</p>
+          <p className="text-slate-600">Add from your profile:</p>
           <div className="mt-1 flex flex-wrap gap-2">
             {unused.map((skill) => (
               <button
                 key={skill}
                 type="button"
-                className="rounded-full border border-dashed border-slate-300 px-3 py-1 text-sm text-slate-700 hover:border-indigo-400"
+                className="rounded-full border border-dashed border-brand-300 px-3.5 py-1 font-medium text-brand-700 hover:bg-brand-50"
                 onClick={() => {
                   onChange([...skills, skill]);
                 }}
@@ -272,7 +271,7 @@ export function AiReviewPage() {
   if (!resume.completeness.isComplete) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Write with AI</h1>
+        <h1 className="text-4xl font-semibold">Write with AI</h1>
         <Alert
           tone="warning"
           title="Complete your resume before using AI writing"
@@ -285,17 +284,16 @@ export function AiReviewPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Write with AI</h1>
-        <p className="mt-1 text-sm text-slate-600">
+      <PageHeader title="Write with AI">
+        <p>
           {resume.title}. The AI writes only from your profile. Review everything before saving: AI
           can make mistakes.
         </p>
-        <p className="mt-1 text-sm text-slate-600">
+        <p>
           Your headline, summary, education, experience, projects, skills, certifications and target
           role are sent to Google Gemini; your name and contact details are not.
         </p>
-      </div>
+      </PageHeader>
 
       {tailoredFor && (
         <Alert tone="info" title={`Tailored for ${tailoredFor.jobTitle}`}>
@@ -339,7 +337,7 @@ export function AiReviewPage() {
         />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="space-y-6">
           <FormSection
             title="Generate"
@@ -355,13 +353,13 @@ export function AiReviewPage() {
               }}
             />
             <fieldset>
-              <legend className="text-sm font-medium text-slate-700">Sections</legend>
+              <legend className="font-semibold text-ink">Sections</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {availableSections(resume).map((section) => (
-                  <label key={section} className="flex items-center gap-2 text-sm">
+                  <label key={section} className="flex items-center gap-2.5">
                     <input
                       type="checkbox"
-                      className="size-4 rounded border-slate-300 text-indigo-600"
+                      className="size-5 accent-brand-600"
                       checked={chosen.includes(section)}
                       onChange={(event) => {
                         setChosen(
@@ -447,21 +445,21 @@ export function AiReviewPage() {
             </FormSection>
           )}
 
-          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
-            <Button disabled={busy !== undefined} onClick={() => void save()}>
+          <div className="save-bar sticky bottom-0 z-10 on-brand -mx-4 flex flex-wrap items-center gap-2 bg-panel px-4 py-3 max-sm:gap-1.5 max-sm:px-2.5 max-sm:*:px-3 max-sm:*:text-sm sm:mx-0 sm:rounded-3xl lg:bottom-4">
+            <Button variant="accent" disabled={busy !== undefined} onClick={() => void save()}>
               {busy === "save" ? "Saving…" : "Save to resume"}
             </Button>
             <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
               Export PDF
             </ButtonLink>
-            <ButtonLink to={`/resumes/${id}/edit`} variant="ghost">
+            <ButtonLink to={`/resumes/${id}/edit`} variant="secondary">
               Edit profile
             </ButtonLink>
           </div>
         </div>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <h2 className="mb-2 text-sm font-medium text-slate-700">Preview with your edits</h2>
+        <aside className="xl:sticky xl:top-6 xl:self-start">
+          <h2 className="mb-2 font-semibold text-ink">Preview with your edits</h2>
           <ResumePreview resume={input} ai={preview} />
         </aside>
       </div>

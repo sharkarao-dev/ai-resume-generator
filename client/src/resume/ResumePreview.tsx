@@ -77,7 +77,7 @@ export function ResumePreview({
   return (
     <article
       aria-label="Resume preview"
-      className="rounded-lg border border-slate-200 bg-white p-6 text-[12px] leading-snug text-slate-800 shadow-sm"
+      className="paper rounded-2xl p-7 text-[12px] leading-snug text-slate-800"
     >
       <h2 className="text-xl font-semibold text-slate-900">
         {filled(info.fullName) ?? "Your name"}

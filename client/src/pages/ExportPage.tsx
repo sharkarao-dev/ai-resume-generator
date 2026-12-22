@@ -3,8 +3,9 @@ import { Link, useParams } from "react-router";
 import { errorMessage } from "../api/client";
 import { pdfApi, resumeApi } from "../api/endpoints";
 import type { PdfContent, Resume } from "../api/types";
-import { ButtonLink } from "../components/Button";
+import { ButtonLink, DownloadLink } from "../components/Button";
 import { Alert, ErrorAlert, PageLoading, Spinner } from "../components/Feedback";
+import { PageHeader } from "../components/Page";
 import { FormSection } from "../resume/EntryList";
 
 /** A PDF, or the error making it, for one content choice. */
@@ -63,7 +64,7 @@ export function ExportPage() {
   if (!ready) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Export PDF</h1>
+        <h1 className="text-3xl font-semibold sm:text-4xl">Export PDF</h1>
         <Alert
           tone="warning"
           title="Complete your resume before exporting it"
@@ -82,22 +83,21 @@ export function ExportPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Export PDF</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {resume.title}. A plain one-column layout that applicant tracking systems can read.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink to={`/resumes/${id}/edit`} variant="secondary">
-            Edit resume
-          </ButtonLink>
-          <ButtonLink to="/dashboard" variant="ghost">
-            Back to dashboard
-          </ButtonLink>
-        </div>
-      </div>
+      <PageHeader
+        title="Export PDF"
+        actions={
+          <>
+            <ButtonLink to={`/resumes/${id}/edit`} variant="secondary">
+              Edit resume
+            </ButtonLink>
+            <ButtonLink to="/dashboard" variant="ghost">
+              Back to dashboard
+            </ButtonLink>
+          </>
+        }
+      >
+        <p>{resume.title}. A plain one-column layout that applicant tracking systems can read.</p>
+      </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         <div className="space-y-6">
@@ -115,18 +115,21 @@ export function ExportPage() {
                     ["profile", "Profile only", "Exactly what you wrote in the resume builder."],
                   ] as const
                 ).map(([value, label, hint]) => (
-                  <label key={value} className="flex gap-2 text-sm">
+                  <label
+                    key={value}
+                    className="flex cursor-pointer gap-3 rounded-2xl p-3 has-checked:bg-brand-50"
+                  >
                     <input
                       type="radio"
                       name="content"
-                      className="mt-0.5 size-4 text-indigo-600"
+                      className="mt-1 size-4 accent-brand-600"
                       checked={content === value}
                       onChange={() => {
                         setContent(value);
                       }}
                     />
                     <span>
-                      <span className="font-medium text-slate-800">{label}</span>
+                      <span className="font-semibold text-ink">{label}</span>
                       <span className="block text-slate-600">{hint}</span>
                     </span>
                   </label>
@@ -135,7 +138,7 @@ export function ExportPage() {
             ) : (
               <p className="text-sm text-slate-600">
                 Your profile as you wrote it. To use AI-written content, save some on the{" "}
-                <Link to={`/resumes/${id}/ai`} className="font-medium text-indigo-700 underline">
+                <Link to={`/resumes/${id}/ai`} className="font-semibold text-brand-700 underline">
                   Write with AI
                 </Link>{" "}
                 page first.
@@ -145,17 +148,13 @@ export function ExportPage() {
 
           <div className="space-y-2">
             {pdf ? (
-              <a
-                href={pdf.url}
-                download={pdf.fileName}
-                className="inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-              >
+              <DownloadLink href={pdf.url} download={pdf.fileName} className="w-full">
                 Download PDF
-              </a>
+              </DownloadLink>
             ) : (
               !pdfError && <Spinner label="Making your PDF…" />
             )}
-            {pdf && <p className="text-xs text-slate-500">Saved as {pdf.fileName}</p>}
+            {pdf && <p className="text-sm text-slate-600">Saved as {pdf.fileName}</p>}
           </div>
           {pdfError !== undefined && <ErrorAlert error={pdfError} />}
         </div>
@@ -166,9 +165,9 @@ export function ExportPage() {
               <iframe
                 title="PDF preview"
                 src={pdf.url}
-                className="h-[75vh] w-full rounded-xl border border-slate-200 bg-white shadow-sm"
+                className="h-[75vh] w-full rounded-3xl bg-white"
               />
-              <p className="text-xs text-slate-500">
+              <p className="text-sm text-slate-600">
                 Some phones cannot show a PDF here. Use Download PDF to open it.
               </p>
             </>
