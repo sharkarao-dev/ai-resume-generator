@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useBlocker, useLocation, useNavigate, useParams } from "react-router";
+import { useBlocker, useNavigate, useParams } from "react-router";
 import { errorMessage } from "../api/client";
 import { resumeApi } from "../api/endpoints";
 import {
@@ -14,19 +14,21 @@ import {
   type SavedAiContent,
 } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
-import { Alert, ErrorAlert, PageLoading } from "../components/Feedback";
+import { Alert, PageLoading } from "../components/Feedback";
+import { PageHeader, PreviewPane, SaveBar, WithPreview } from "../components/Page";
 import { SelectField, TagInput, TextArea, TextField } from "../components/Fields";
 import { EntryList, FormSection } from "../resume/EntryList";
 import { checkCompleteness, emptyResume, LIMITS, toInput, toPayload } from "../resume/resume-form";
 import { ResumePreview } from "../resume/ResumePreview";
+import { closeSnack, showError, showSuccess } from "../snackbar";
 
 const DESCRIPTION_HINT = "One point per line. Start lines with - to make a bulleted list.";
 
 function Checklist({ form }: { form: ResumeInput }) {
   const { isComplete, missing } = checkCompleteness(form);
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
-      <p className="font-medium text-slate-900">
+    <div className="rounded-3xl bg-accent-soft p-5">
+      <p className="font-semibold text-ink">
         {isComplete ? "Ready for AI writing and PDF export" : "Needed before AI writing and export"}
       </p>
       {isComplete ? (
@@ -35,7 +37,7 @@ function Checklist({ form }: { form: ResumeInput }) {
         <ul className="mt-2 space-y-1 text-slate-700">
           {missing.map((item) => (
             <li key={item} className="flex items-center gap-2">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-amber-500" />
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-route" />
               {item}
             </li>
           ))}
@@ -287,10 +289,10 @@ function ExperienceFields({
           set({ endDate: event.target.value });
         }}
       />
-      <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
+      <label className="flex items-center gap-2.5 sm:col-span-2">
         <input
           type="checkbox"
-          className="size-4 rounded border-slate-300 text-indigo-600"
+          className="size-5 accent-brand-600"
           checked={item.current ?? false}
           onChange={(event) => {
             set({ current: event.target.checked });
@@ -473,10 +475,10 @@ function LeaveGuard({ when }: { when: () => boolean }) {
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="leave-title"
-      className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
-        <h2 id="leave-title" className="font-semibold text-slate-900">
+      <div className="w-full max-w-sm rounded-3xl bg-white p-7 shadow-xl">
+        <h2 id="leave-title" className="text-xl font-semibold">
           Leave without saving?
         </h2>
         <p className="mt-2 text-sm text-slate-600">Your changes to this resume will be lost.</p>
@@ -509,11 +511,6 @@ export function ResumeBuilderPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState<ResumeInput | undefined>(id ? undefined : emptyResume());
   const [loadError, setLoadError] = useState<string>();
-  const [saveError, setSaveError] = useState<unknown>();
-  const location = useLocation();
-  const [notice, setNotice] = useState<string | undefined>(
-    (location.state as { notice?: string } | null)?.notice,
-  );
   const [saving, setSaving] = useState(false);
   // Saved AI content, shown in the preview as the PDF will show it.
   const [ai, setAi] = useState<SavedAiContent | null>(null);
@@ -524,7 +521,6 @@ export function ResumeBuilderPage() {
   useEffect(() => {
     current.current = form;
   });
-  const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -561,8 +557,7 @@ export function ResumeBuilderPage() {
 
   const save = async () => {
     setSaving(true);
-    setSaveError(undefined);
-    setNotice(undefined);
+    closeSnack();
     try {
       const payload = toPayload(form);
       const { data } = id ? await resumeApi.update(id, payload) : await resumeApi.create(payload);
@@ -571,16 +566,12 @@ export function ResumeBuilderPage() {
       current.current = input;
       setForm(input);
       setAi(data.resume.aiGeneratedContent);
-      setNotice("Resume saved.");
+      showSuccess("Resume saved.");
       if (!id) {
-        void navigate(`/resumes/${data.resume.id}/edit`, {
-          replace: true,
-          state: { notice: "Resume saved." },
-        });
+        void navigate(`/resumes/${data.resume.id}/edit`, { replace: true });
       }
     } catch (failure) {
-      setSaveError(failure);
-      top.current?.scrollIntoView({ behavior: "smooth" });
+      showError(failure);
     } finally {
       setSaving(false);
     }
@@ -589,18 +580,32 @@ export function ResumeBuilderPage() {
   const completeness = checkCompleteness(form);
 
   return (
-    <div className="space-y-6" ref={top}>
+    <WithPreview
+      preview={
+        <aside className={tab === "preview" ? "" : "hidden xl:block"}>
+          <PreviewPane>
+            <Checklist form={form} />
+            <ResumePreview resume={form} ai={ai} />
+            {ai && (
+              <p className="text-sm text-slate-600">
+                The preview uses the AI content you saved, as the PDF will. Change it on the Write
+                with AI page.
+              </p>
+            )}
+          </PreviewPane>
+        </aside>
+      }
+    >
       <LeaveGuard when={hasChanges} />
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">
-            {id ? "Edit resume" : "New resume"}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Fields marked * are required. You can save a draft at any time.
-          </p>
-        </div>
-        <div className="flex gap-2 lg:hidden" role="tablist" aria-label="View">
+        <PageHeader title={id ? "Edit resume" : "New resume"}>
+          <p>Fields marked * are required. You can save a draft at any time.</p>
+        </PageHeader>
+        <div
+          className="flex rounded-full bg-white p-1 max-sm:w-full max-sm:*:flex-1 xl:hidden"
+          role="tablist"
+          aria-label="View"
+        >
           {(["edit", "preview"] as const).map((view) => (
             <button
               key={view}
@@ -610,10 +615,8 @@ export function ResumeBuilderPage() {
               onClick={() => {
                 setTab(view);
               }}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                tab === view
-                  ? "bg-indigo-600 text-white"
-                  : "bg-white text-slate-700 ring-1 ring-slate-300"
+              className={`min-h-10 rounded-full px-5 font-semibold ${
+                tab === view ? "bg-brand-600 text-white" : "text-slate-700"
               }`}
             >
               {view === "edit" ? "Edit" : "Preview"}
@@ -622,139 +625,121 @@ export function ResumeBuilderPage() {
         </div>
       </div>
 
-      {saveError !== undefined && <ErrorAlert error={saveError} />}
-      {notice && <Alert tone="success" title={notice} />}
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-        <form
-          className={`space-y-6 ${tab === "edit" ? "" : "hidden lg:block"}`}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
+      <form
+        className={`space-y-6 ${tab === "edit" ? "" : "hidden xl:block"}`}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <FormSection title="Resume name" description="Only you see this, to tell resumes apart.">
+          <TextField
+            label="Name"
+            required
+            maxLength={LIMITS.title}
+            value={form.title}
+            onChange={(event) => {
+              setForm({ ...form, title: event.target.value });
+            }}
+          />
+        </FormSection>
+        <PersonalInfoSection form={form} setForm={setForm} />
+        <EntryList<Education>
+          title="Education"
+          description="At least one entry is required."
+          noun="education entry"
+          items={form.education}
+          max={LIMITS.entries}
+          create={() => ({ institution: "", degree: "" })}
+          onChange={(education) => {
+            setForm({ ...form, education });
           }}
         >
-          <FormSection title="Resume name" description="Only you see this, to tell resumes apart.">
-            <TextField
-              label="Name"
-              required
-              maxLength={LIMITS.title}
-              value={form.title}
-              onChange={(event) => {
-                setForm({ ...form, title: event.target.value });
-              }}
-            />
-          </FormSection>
-          <PersonalInfoSection form={form} setForm={setForm} />
-          <EntryList<Education>
-            title="Education"
-            description="At least one entry is required."
-            noun="education entry"
-            items={form.education}
-            max={LIMITS.entries}
-            create={() => ({ institution: "", degree: "" })}
-            onChange={(education) => {
-              setForm({ ...form, education });
+          {(item, update) => <EducationFields item={item} update={update} />}
+        </EntryList>
+        <EntryList<Experience>
+          title="Experience"
+          description="Jobs, internships and volunteer work."
+          noun="job"
+          items={form.experience}
+          max={LIMITS.entries}
+          create={() => ({ jobTitle: "", company: "", current: false })}
+          onChange={(experience) => {
+            setForm({ ...form, experience });
+          }}
+        >
+          {(item, update) => <ExperienceFields item={item} update={update} />}
+        </EntryList>
+        <EntryList<Project>
+          title="Projects"
+          description="University, personal or open-source projects."
+          noun="project"
+          items={form.projects}
+          max={LIMITS.entries}
+          create={() => ({ name: "", technologies: [] })}
+          onChange={(projects) => {
+            setForm({ ...form, projects });
+          }}
+        >
+          {(item, update) => <ProjectFields item={item} update={update} />}
+        </EntryList>
+        <FormSection
+          title="Skills"
+          description="At least one is required. AI writing only uses skills listed here."
+        >
+          <TagInput
+            label="Skills"
+            hint={`Up to ${String(LIMITS.skills)}. Separate several with commas.`}
+            values={form.skills}
+            maxItems={LIMITS.skills}
+            maxLength={LIMITS.skill}
+            onChange={(skills) => {
+              setForm({ ...form, skills });
             }}
-          >
-            {(item, update) => <EducationFields item={item} update={update} />}
-          </EntryList>
-          <EntryList<Experience>
-            title="Experience"
-            description="Jobs, internships and volunteer work."
-            noun="job"
-            items={form.experience}
-            max={LIMITS.entries}
-            create={() => ({ jobTitle: "", company: "", current: false })}
-            onChange={(experience) => {
-              setForm({ ...form, experience });
-            }}
-          >
-            {(item, update) => <ExperienceFields item={item} update={update} />}
-          </EntryList>
-          <EntryList<Project>
-            title="Projects"
-            description="University, personal or open-source projects."
-            noun="project"
-            items={form.projects}
-            max={LIMITS.entries}
-            create={() => ({ name: "", technologies: [] })}
-            onChange={(projects) => {
-              setForm({ ...form, projects });
-            }}
-          >
-            {(item, update) => <ProjectFields item={item} update={update} />}
-          </EntryList>
-          <FormSection
-            title="Skills"
-            description="At least one is required. AI writing only uses skills listed here."
-          >
-            <TagInput
-              label="Skills"
-              hint={`Up to ${String(LIMITS.skills)}. Separate several with commas.`}
-              values={form.skills}
-              maxItems={LIMITS.skills}
-              maxLength={LIMITS.skill}
-              onChange={(skills) => {
-                setForm({ ...form, skills });
-              }}
-            />
-          </FormSection>
-          <EntryList<Certification>
-            title="Certifications"
-            noun="certification"
-            items={form.certifications}
-            max={LIMITS.entries}
-            create={() => ({ name: "" })}
-            onChange={(certifications) => {
-              setForm({ ...form, certifications });
-            }}
-          >
-            {(item, update) => <CertificationFields item={item} update={update} />}
-          </EntryList>
-          <EntryList<Language>
-            title="Languages"
-            noun="language"
-            items={form.languages}
-            max={LIMITS.entries}
-            create={() => ({ name: "" })}
-            onChange={(languages) => {
-              setForm({ ...form, languages });
-            }}
-          >
-            {(item, update) => <LanguageFields item={item} update={update} />}
-          </EntryList>
+          />
+        </FormSection>
+        <EntryList<Certification>
+          title="Certifications"
+          noun="certification"
+          items={form.certifications}
+          max={LIMITS.entries}
+          create={() => ({ name: "" })}
+          onChange={(certifications) => {
+            setForm({ ...form, certifications });
+          }}
+        >
+          {(item, update) => <CertificationFields item={item} update={update} />}
+        </EntryList>
+        <EntryList<Language>
+          title="Languages"
+          noun="language"
+          items={form.languages}
+          max={LIMITS.entries}
+          create={() => ({ name: "" })}
+          onChange={(languages) => {
+            setForm({ ...form, languages });
+          }}
+        >
+          {(item, update) => <LanguageFields item={item} update={update} />}
+        </EntryList>
 
-          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
-            <Button type="submit" disabled={saving}>
-              {saving ? "Saving…" : "Save resume"}
-            </Button>
-            {id && completeness.isComplete && (
-              <>
-                <ButtonLink to={`/resumes/${id}/ai`} variant="secondary">
-                  Write with AI
-                </ButtonLink>
-                <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
-                  Export PDF
-                </ButtonLink>
-              </>
-            )}
-          </div>
-        </form>
-
-        <aside className={`space-y-4 ${tab === "preview" ? "" : "hidden lg:block"}`}>
-          <div className="space-y-4 lg:sticky lg:top-6">
-            <Checklist form={form} />
-            <ResumePreview resume={form} ai={ai} />
-            {ai && (
-              <p className="text-xs text-slate-500">
-                The preview uses the AI content you saved, as the PDF will. Change it on the Write
-                with AI page.
-              </p>
-            )}
-          </div>
-        </aside>
-      </div>
-    </div>
+        <SaveBar>
+          <Button type="submit" variant="accent" busy={saving}>
+            {saving ? "Saving…" : "Save resume"}
+          </Button>
+          {id && completeness.isComplete && (
+            <>
+              <ButtonLink to={`/resumes/${id}/ai`} variant="secondary">
+                Write with AI
+              </ButtonLink>
+              <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
+                Export PDF
+              </ButtonLink>
+            </>
+          )}
+        </SaveBar>
+      </form>
+    </WithPreview>
   );
 }

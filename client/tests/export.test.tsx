@@ -114,4 +114,19 @@ describe("PDF export (FR009)", () => {
     expect(screen.queryByRole("link", { name: "Download PDF" })).toBeNull();
     expect(createObjectURL).not.toHaveBeenCalled();
   });
+
+  it("makes the PDF again after a failure", async () => {
+    let tries = 0;
+    mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({ resume: withAi }),
+      [pdfPath]: () =>
+        ++tries === 1 ? fail(500, "Server problem") : { body: "%PDF-1.7", file: true },
+    });
+    const { user: person } = renderApp(path, { loggedIn: true });
+
+    await person.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("link", { name: "Download PDF" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

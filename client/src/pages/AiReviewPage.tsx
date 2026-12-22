@@ -4,12 +4,15 @@ import { errorMessage } from "../api/client";
 import { aiApi, jobApi, resumeApi } from "../api/endpoints";
 import { GENERATED_SECTIONS, type GeneratedSection, type Resume } from "../api/types";
 import { Button, ButtonLink } from "../components/Button";
-import { Alert, ErrorAlert, PageLoading, Spinner } from "../components/Feedback";
+import { Alert, BusyScreen, PageLoading } from "../components/Feedback";
+import { Icon } from "../components/Icon";
+import { PageHeader, PreviewPane, SaveBar, WithPreview } from "../components/Page";
 import { TextArea, TextField } from "../components/Fields";
 import { draftFromSaved, mergeGenerated, toAiContentInput, type Draft } from "../resume/ai-draft";
 import { FormSection } from "../resume/EntryList";
 import { experienceLabel, LIMITS, toInput } from "../resume/resume-form";
 import { ResumePreview } from "../resume/ResumePreview";
+import { closeSnack, showError, showSuccess } from "../snackbar";
 
 /** Sections the resume has something to write from: no project bullets without projects. */
 function availableSections(resume: Resume): GeneratedSection[] {
@@ -37,16 +40,14 @@ function BulletEditor({
   onChange: (bullets: string[]) => void;
 }) {
   return (
-    <div className="rounded-lg border border-slate-200 p-4">
-      <p className="text-sm font-medium text-slate-800">{title}</p>
+    <div className="rounded-2xl bg-ground p-4 sm:p-5">
+      <p className="font-semibold text-ink">{title}</p>
       {bullets.length === 0 ? (
-        <p className="mt-1 text-sm text-slate-500">
-          No bullet points: your own description is used.
-        </p>
+        <p className="mt-1 text-slate-600">No bullet points: your own description is used.</p>
       ) : (
         <ol className="mt-3 space-y-3">
           {bullets.map((bullet, index) => (
-            <li key={index} className="flex items-start gap-2">
+            <li key={index} className="flex items-start gap-2 max-sm:flex-col max-sm:items-stretch">
               <TextArea
                 label={`Bullet point ${String(index + 1)}`}
                 className="flex-1"
@@ -59,7 +60,8 @@ function BulletEditor({
               />
               <Button
                 variant="ghost"
-                className="mt-6 px-2 text-red-700"
+                size="sm"
+                className="-mr-3 max-sm:self-end sm:mt-9 sm:mr-0"
                 aria-label={`Remove bullet point ${String(index + 1)} of ${title}`}
                 onClick={() => {
                   onChange(bullets.filter((_, i) => i !== index));
@@ -106,15 +108,13 @@ function SkillsEditor({
   return (
     <div className="space-y-3">
       {skills.length === 0 ? (
-        <p className="text-sm text-slate-500">
-          No skills chosen: all your profile skills are used.
-        </p>
+        <p className="text-slate-600">No skills chosen: all your profile skills are used.</p>
       ) : (
         <ol className="space-y-1">
           {skills.map((skill, index) => (
             <li
               key={skill}
-              className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-sm"
+              className="flex items-center justify-between gap-2 rounded-2xl bg-ground py-1 pr-1.5 pl-4"
             >
               <span>
                 {index + 1}. {skill}
@@ -122,18 +122,18 @@ function SkillsEditor({
               <span className="flex gap-1">
                 <Button
                   variant="ghost"
-                  className="px-2 py-0.5"
+                  size="sm"
                   disabled={index === 0}
                   aria-label={`Move ${skill} up`}
                   onClick={() => {
                     move(index, index - 1);
                   }}
                 >
-                  ↑
+                  <Icon name="up" />
                 </Button>
                 <Button
                   variant="ghost"
-                  className="px-2 py-0.5 text-red-700"
+                  size="sm"
                   aria-label={`Remove ${skill}`}
                   onClick={() => {
                     onChange(skills.filter((item) => item !== skill));
@@ -148,13 +148,13 @@ function SkillsEditor({
       )}
       {unused.length > 0 && (
         <div>
-          <p className="text-xs text-slate-600">Add from your profile:</p>
+          <p className="text-slate-600">Add from your profile:</p>
           <div className="mt-1 flex flex-wrap gap-2">
             {unused.map((skill) => (
               <button
                 key={skill}
                 type="button"
-                className="rounded-full border border-dashed border-slate-300 px-3 py-1 text-sm text-slate-700 hover:border-indigo-400"
+                className="rounded-full border border-dashed border-brand-300 px-3.5 py-1 font-medium text-brand-700 hover:bg-brand-50"
                 onClick={() => {
                   onChange([...skills, skill]);
                 }}
@@ -176,9 +176,7 @@ export function AiReviewPage() {
   const [loadError, setLoadError] = useState<string>();
   const [chosen, setChosen] = useState<GeneratedSection[]>([...GENERATED_SECTIONS]);
   const [busy, setBusy] = useState<"generate" | GeneratedSection | "save">();
-  const [error, setError] = useState<unknown>();
   const [result, setResult] = useState<{ provider: string; warnings: string[] }>();
-  const [notice, setNotice] = useState<string>();
   // Opened from a job match with ?analysis=: start from the content tailored for that job.
   const [searchParams] = useSearchParams();
   const analysisId = searchParams.get("analysis");
@@ -228,24 +226,25 @@ export function AiReviewPage() {
   if (loadError) return <Alert tone="error" title={loadError} />;
   if (!resume || !draft) return <PageLoading />;
 
-  const fail = (failure: unknown) => {
-    setError(failure);
-  };
-
   const generate = async (sections: GeneratedSection[], label: typeof busy) => {
     setBusy(label);
-    setError(undefined);
-    setNotice(undefined);
+    closeSnack();
     try {
       const { data } = await aiApi.generate({
         resumeId: id,
         targetRole: draft.targetRole.trim() || undefined,
         sections,
       });
-      setDraft(mergeGenerated(draft, data.content, data.sections));
+      // Onto the draft as it is now, not as it was when the writing started.
+      setDraft((now) => now && mergeGenerated(now, data.content, data.sections));
       setResult({ provider: data.provider, warnings: data.warnings });
+      showSuccess(
+        data.warnings.length > 0
+          ? "New content is ready. Some suggestions were removed: see the note at the top."
+          : "New content is ready. Review it, then save it to your resume.",
+      );
     } catch (failure) {
-      fail(failure);
+      showError(failure);
     } finally {
       setBusy(undefined);
     }
@@ -253,14 +252,13 @@ export function AiReviewPage() {
 
   const save = async () => {
     setBusy("save");
-    setError(undefined);
-    setNotice(undefined);
+    closeSnack();
     try {
       const { data } = await resumeApi.saveAiContent(id, toAiContentInput(draft));
       setResume(data.resume);
-      setNotice("Saved to your resume. It is used in the preview and the PDF.");
+      showSuccess("Saved to your resume. It is used in the preview and the PDF.");
     } catch (failure) {
-      fail(failure);
+      showError(failure);
     } finally {
       setBusy(undefined);
     }
@@ -272,7 +270,7 @@ export function AiReviewPage() {
   if (!resume.completeness.isComplete) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold">Write with AI</h1>
+        <h1 className="text-4xl font-semibold">Write with AI</h1>
         <Alert
           tone="warning"
           title="Complete your resume before using AI writing"
@@ -284,18 +282,25 @@ export function AiReviewPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Write with AI</h1>
-        <p className="mt-1 text-sm text-slate-600">
+    <WithPreview
+      preview={
+        <aside>
+          <PreviewPane title="Preview with your edits">
+            <ResumePreview resume={input} ai={preview} />
+          </PreviewPane>
+        </aside>
+      }
+    >
+      <PageHeader title="Write with AI">
+        <p>
           {resume.title}. The AI writes only from your profile. Review everything before saving: AI
           can make mistakes.
         </p>
-        <p className="mt-1 text-sm text-slate-600">
+        <p>
           Your headline, summary, education, experience, projects, skills, certifications and target
           role are sent to Google Gemini; your name and contact details are not.
         </p>
-      </div>
+      </PageHeader>
 
       {tailoredFor && (
         <Alert tone="info" title={`Tailored for ${tailoredFor.jobTitle}`}>
@@ -323,8 +328,9 @@ export function AiReviewPage() {
           title="No tailored content was found for this resume, so your saved content is shown."
         />
       )}
-      {error !== undefined && <ErrorAlert error={error} />}
-      {notice && <Alert tone="success" title={notice} />}
+      {busy && busy !== "save" && (
+        <BusyScreen title="Writing with AI" text="This can take a few seconds." />
+      )}
       {result?.provider === "demo" && (
         <Alert
           tone="info"
@@ -339,133 +345,128 @@ export function AiReviewPage() {
         />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-        <div className="space-y-6">
-          <FormSection
-            title="Generate"
-            description="Choose what to write. You can edit it all afterwards."
-          >
-            <TextField
-              label="Target role (optional)"
-              placeholder="Junior Frontend Developer"
-              maxLength={LIMITS.targetRole}
-              value={draft.targetRole}
-              onChange={(event) => {
-                setDraft({ ...draft, targetRole: event.target.value });
-              }}
-            />
-            <fieldset>
-              <legend className="text-sm font-medium text-slate-700">Sections</legend>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {availableSections(resume).map((section) => (
-                  <label key={section} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      className="size-4 rounded border-slate-300 text-indigo-600"
-                      checked={chosen.includes(section)}
-                      onChange={(event) => {
-                        setChosen(
-                          event.target.checked
-                            ? GENERATED_SECTIONS.filter((s) => s === section || chosen.includes(s))
-                            : chosen.filter((s) => s !== section),
-                        );
-                      }}
-                    />
-                    {SECTION_NAMES[section]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <div className="flex items-center gap-3">
-              <Button
-                disabled={busy !== undefined || chosen.length === 0}
-                onClick={() => void generate(chosen, "generate")}
-              >
-                Generate
-              </Button>
-              {busy === "generate" && <Spinner label="Writing… this can take a few seconds" />}
-            </div>
-          </FormSection>
-
-          <FormSection title="Summary">
-            <TextArea
-              label="Professional summary"
-              hint="Empty means your own summary is used."
-              maxLength={LIMITS.aiSummary}
-              rows={5}
-              value={draft.summary}
-              onChange={(event) => {
-                setDraft({ ...draft, summary: event.target.value });
-              }}
-            />
-            <RegenerateButton section="summary" busy={busy} onClick={generate} />
-          </FormSection>
-
-          <FormSection
-            title="Skills"
-            description="The order the PDF shows. Only your profile's skills can be used."
-          >
-            <SkillsEditor
-              skills={draft.skills}
-              profileSkills={resume.skills}
-              onChange={(skills) => {
-                setDraft({ ...draft, skills });
-              }}
-            />
-            <RegenerateButton section="skills" busy={busy} onClick={generate} />
-          </FormSection>
-
-          {resume.experience.length > 0 && (
-            <FormSection title="Experience bullet points">
-              {resume.experience.map((job, index) => (
-                <BulletEditor
-                  key={index}
-                  title={experienceLabel(job)}
-                  bullets={draft.experience[index] ?? []}
-                  onChange={(bullets) => {
-                    setDraft({ ...draft, experience: { ...draft.experience, [index]: bullets } });
+      <FormSection
+        title="Generate"
+        description="Choose what to write. You can edit it all afterwards."
+      >
+        <TextField
+          label="Target role (optional)"
+          placeholder="Junior Frontend Developer"
+          maxLength={LIMITS.targetRole}
+          value={draft.targetRole}
+          onChange={(event) => {
+            setDraft({ ...draft, targetRole: event.target.value });
+          }}
+        />
+        <fieldset>
+          <legend className="font-semibold text-ink">Sections</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {availableSections(resume).map((section) => (
+              <label key={section} className="flex items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-brand-600"
+                  checked={chosen.includes(section)}
+                  onChange={(event) => {
+                    setChosen(
+                      event.target.checked
+                        ? GENERATED_SECTIONS.filter((s) => s === section || chosen.includes(s))
+                        : chosen.filter((s) => s !== section),
+                    );
                   }}
                 />
-              ))}
-              <RegenerateButton section="experience" busy={busy} onClick={generate} />
-            </FormSection>
-          )}
-
-          {resume.projects.length > 0 && (
-            <FormSection title="Project bullet points">
-              {resume.projects.map((project, index) => (
-                <BulletEditor
-                  key={index}
-                  title={project.name}
-                  bullets={draft.projects[index] ?? []}
-                  onChange={(bullets) => {
-                    setDraft({ ...draft, projects: { ...draft.projects, [index]: bullets } });
-                  }}
-                />
-              ))}
-              <RegenerateButton section="projects" busy={busy} onClick={generate} />
-            </FormSection>
-          )}
-
-          <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
-            <Button disabled={busy !== undefined} onClick={() => void save()}>
-              {busy === "save" ? "Saving…" : "Save to resume"}
-            </Button>
-            <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
-              Export PDF
-            </ButtonLink>
-            <ButtonLink to={`/resumes/${id}/edit`} variant="ghost">
-              Edit profile
-            </ButtonLink>
+                {SECTION_NAMES[section]}
+              </label>
+            ))}
           </div>
+        </fieldset>
+        <div className="flex items-center gap-3">
+          <Button
+            disabled={busy !== undefined || chosen.length === 0}
+            onClick={() => void generate(chosen, "generate")}
+          >
+            Generate
+          </Button>
         </div>
+      </FormSection>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <h2 className="mb-2 text-sm font-medium text-slate-700">Preview with your edits</h2>
-          <ResumePreview resume={input} ai={preview} />
-        </aside>
-      </div>
-    </div>
+      <FormSection title="Summary">
+        <TextArea
+          label="Professional summary"
+          hint="Empty means your own summary is used."
+          maxLength={LIMITS.aiSummary}
+          rows={5}
+          value={draft.summary}
+          onChange={(event) => {
+            setDraft({ ...draft, summary: event.target.value });
+          }}
+        />
+        <RegenerateButton section="summary" busy={busy} onClick={generate} />
+      </FormSection>
+
+      <FormSection
+        title="Skills"
+        description="The order the PDF shows. Only your profile's skills can be used."
+      >
+        <SkillsEditor
+          skills={draft.skills}
+          profileSkills={resume.skills}
+          onChange={(skills) => {
+            setDraft({ ...draft, skills });
+          }}
+        />
+        <RegenerateButton section="skills" busy={busy} onClick={generate} />
+      </FormSection>
+
+      {resume.experience.length > 0 && (
+        <FormSection title="Experience bullet points">
+          {resume.experience.map((job, index) => (
+            <BulletEditor
+              key={index}
+              title={experienceLabel(job)}
+              bullets={draft.experience[index] ?? []}
+              onChange={(bullets) => {
+                setDraft({ ...draft, experience: { ...draft.experience, [index]: bullets } });
+              }}
+            />
+          ))}
+          <RegenerateButton section="experience" busy={busy} onClick={generate} />
+        </FormSection>
+      )}
+
+      {resume.projects.length > 0 && (
+        <FormSection title="Project bullet points">
+          {resume.projects.map((project, index) => (
+            <BulletEditor
+              key={index}
+              title={project.name}
+              bullets={draft.projects[index] ?? []}
+              onChange={(bullets) => {
+                setDraft({ ...draft, projects: { ...draft.projects, [index]: bullets } });
+              }}
+            />
+          ))}
+          <RegenerateButton section="projects" busy={busy} onClick={generate} />
+        </FormSection>
+      )}
+
+      <SaveBar>
+        <Button
+          variant="accent"
+          busy={busy === "save"}
+          disabled={busy !== undefined}
+          onClick={() => void save()}
+        >
+          {busy === "save" ? "Saving…" : "Save to resume"}
+        </Button>
+        <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
+          Export PDF
+        </ButtonLink>
+        <ButtonLink to={`/resumes/${id}/edit`} variant="secondary">
+          Edit profile
+        </ButtonLink>
+      </SaveBar>
+    </WithPreview>
   );
 }
 
@@ -487,7 +488,6 @@ function RegenerateButton({
       >
         Regenerate {SECTION_NAMES[section].toLowerCase()}
       </Button>
-      {busy === section && <Spinner label="Writing…" />}
     </div>
   );
 }

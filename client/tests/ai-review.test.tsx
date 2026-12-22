@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fail, mockApi, ok, renderApp, resumeId, savedResume, user } from "./helpers";
 
 const loggedIn = { "GET /api/auth/me": ok({ user }) };
@@ -111,6 +111,36 @@ describe("AI resume writing (FR004, FR005)", () => {
     expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
       sections: ["skills"],
     });
+  });
+
+  it("keeps what was typed while the AI was writing", async () => {
+    let finish: (value: Response) => void = () => undefined;
+    mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({ resume: savedResume() }),
+    });
+    const answer = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        url.endsWith("/ai/generate-resume")
+          ? new Promise<Response>((resolve) => (finish = resolve))
+          : answer(url, init),
+      ),
+    );
+    const { user: person } = renderApp(path, { loggedIn: true });
+
+    await person.click(await screen.findByRole("button", { name: "Regenerate skills" }));
+    expect(screen.getByText("Writing with AI")).toBeInTheDocument();
+    await person.type(screen.getByLabelText("Professional summary"), "Typed meanwhile");
+    finish(
+      Response.json(ok({ ...generated, content: { skills: ["Git"] }, sections: ["skills"] }).body),
+    );
+
+    expect(await screen.findByText(/New content is ready/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Professional summary")).toHaveValue("Typed meanwhile");
+    expect(screen.getByRole("button", { name: "Remove Git" })).toBeInTheDocument();
+    expect(screen.queryByText("Writing with AI")).not.toBeInTheDocument();
   });
 
   it("says when content came from demo mode, not AI", async () => {

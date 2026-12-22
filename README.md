@@ -1,8 +1,10 @@
-# AI-Powered Resume Builder & Job Matching System
+# Resuway
 
-A web application that helps students and job seekers build a resume, compare it with a job
-description, and export it as a PDF. Final Year Project, BS Information Technology,
-The Islamia University of Bahawalpur.
+**AI-Powered Resume Builder & Job Matching System**
+
+Resuway is a web application that helps students and job seekers build a resume, compare it
+with a job description, and export it as a PDF. Final Year Project, BS Information
+Technology, The Islamia University of Bahawalpur.
 
 | Folder | Contents |
 |---|---|
@@ -39,6 +41,12 @@ forwarding.
 
 The web app covers accounts, the resume builder, AI writing, job matching and PDF export:
 
+- **Landing page.** A resume travels along a road through the app's four steps as the page
+  scrolls: sideways on wide screens, downwards on phones. With reduced motion turned on in the
+  device's settings, each step shows its result without moving.
+- **Light and dark themes.** The app follows the device until the user chooses with the switch
+  in the header; the choice is kept in that browser. Every colour is a named variable in
+  `client/src/index.css`, with its dark value beside it. Resumes stay white, as in the PDF.
 - **Accounts.** Sign up, log in, log out, and log out on all devices. Pages that need an
   account send guests to the login page and back afterwards.
 - **Resume builder.** One page for personal details and links, education, experience,

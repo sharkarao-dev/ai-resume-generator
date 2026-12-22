@@ -1,63 +1,24 @@
 import type { JobAnalysis, ScoreBreakdown, ScoreFeedback } from "../api/types";
 import { SCORE_PARTS, SCORE_WEIGHTS, scoreBand } from "./job-score";
 
-const bandStyles = {
-  good: "bg-emerald-100 text-emerald-800",
-  fair: "bg-amber-100 text-amber-900",
-  low: "bg-red-100 text-red-800",
-};
-
-/** A small score label for lists. */
+/** The score in a list, with what it means in words. */
 export function ScoreBadge({ score }: { score: number | null }) {
   if (score === null) {
     return (
-      <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+      <span className="flex h-16 w-32 shrink-0 items-center justify-center rounded-2xl bg-ground px-2 text-center text-sm font-semibold text-slate-600">
         Not matched
       </span>
     );
   }
-  const band = scoreBand(score);
   return (
-    <span
-      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${bandStyles[band.tone]}`}
-    >
-      {score}/100 · {band.label}
+    <span className="flex h-16 w-32 shrink-0 flex-col whitespace-nowrap justify-center rounded-2xl bg-accent px-3 text-on-accent">
+      <span className="text-2xl leading-none font-bold">
+        {score}
+        <span className="text-sm font-semibold">/100</span>
+      </span>
+      <span className="sr-only"> · </span>
+      <span className="mt-1 text-sm font-semibold">{scoreBand(score).label}</span>
     </span>
-  );
-}
-
-function Breakdown({ breakdown }: { breakdown: ScoreBreakdown }) {
-  return (
-    <dl className="space-y-3">
-      {SCORE_PARTS.map(({ key, name, explains }) => {
-        const points = breakdown[key];
-        const max = SCORE_WEIGHTS[key];
-        return (
-          <div key={key}>
-            <div className="flex justify-between gap-2 text-sm">
-              <dt className="font-medium text-slate-800">{name}</dt>
-              <dd className="text-slate-700">
-                {points}/{max}
-              </dd>
-            </div>
-            <div
-              className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"
-              role="meter"
-              aria-label={name}
-              aria-valuemin={0}
-              aria-valuemax={max}
-              aria-valuenow={points}
-            >
-              <div
-                className="h-full rounded-full bg-indigo-500"
-                style={{ width: `${String(Math.round((points / max) * 100))}%` }}
-              />
-            </div>
-            <p className="mt-0.5 text-xs text-slate-500">{explains}</p>
-          </div>
-        );
-      })}
-    </dl>
   );
 }
 
@@ -73,21 +34,21 @@ export function KeywordList({
   empty: string;
 }) {
   const style = {
-    matched: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-    missing: "bg-amber-50 text-amber-900 ring-amber-200",
-    neutral: "bg-slate-50 text-slate-800 ring-slate-200",
+    matched: "bg-brand-100 text-brand-800",
+    missing: "bg-missing-soft text-missing",
+    neutral: "bg-ground text-ink",
   }[tone];
   return (
     <div>
-      <h3 className="text-sm font-medium text-slate-800">
+      <h3 className="font-semibold text-ink">
         {title} ({keywords.length})
       </h3>
       {keywords.length === 0 ? (
-        <p className="mt-1 text-sm text-slate-500">{empty}</p>
+        <p className="mt-1 text-slate-600">{empty}</p>
       ) : (
         <ul className="mt-2 flex flex-wrap gap-2" aria-label={title}>
           {keywords.map((keyword) => (
-            <li key={keyword} className={`rounded-full px-3 py-1 text-sm ring-1 ${style}`}>
+            <li key={keyword} className={`rounded-full px-3.5 py-1 font-medium ${style}`}>
               {keyword}
             </li>
           ))}
@@ -103,14 +64,11 @@ function FeedbackList({ feedback }: { feedback: ScoreFeedback[] }) {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-medium text-slate-800">To improve</h3>
+        <h3 className="font-semibold text-ink">To improve</h3>
         {improve.length === 0 ? (
-          <p className="mt-1 text-sm text-slate-500">Nothing to improve was found.</p>
+          <p className="mt-1 text-slate-600">Nothing to improve was found.</p>
         ) : (
-          <ul
-            className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700"
-            aria-label="To improve"
-          >
+          <ul className="mt-2 list-disc space-y-1.5 pl-5" aria-label="To improve">
             {improve.map((item) => (
               <li key={item.message}>{item.message}</li>
             ))}
@@ -118,19 +76,86 @@ function FeedbackList({ feedback }: { feedback: ScoreFeedback[] }) {
         )}
       </div>
       <div>
-        <h3 className="text-sm font-medium text-slate-800">Already good</h3>
+        <h3 className="font-semibold text-ink">Already good</h3>
         {good.length === 0 ? (
-          <p className="mt-1 text-sm text-slate-500">Nothing yet.</p>
+          <p className="mt-1 text-slate-600">Nothing yet.</p>
         ) : (
-          <ul
-            className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700"
-            aria-label="Already good"
-          >
+          <ul className="mt-2 list-disc space-y-1.5 pl-5" aria-label="Already good">
             {good.map((item) => (
               <li key={item.message}>{item.message}</li>
             ))}
           </ul>
         )}
+      </div>
+    </div>
+  );
+}
+
+const panel = "rounded-3xl bg-white p-5 sm:p-7";
+
+/** The score, and each SDD 7.2 factor as a stop on the route. */
+function ScoreHero({
+  score,
+  breakdown,
+  resumeTitle,
+}: {
+  score: number;
+  breakdown: ScoreBreakdown;
+  resumeTitle: string;
+}) {
+  const band = scoreBand(score).label;
+  const label = `Score ${String(score)} out of 100`;
+  const note =
+    "Out of 100. An estimate to help you improve, not the result of any company's real system.";
+  return (
+    <div className="rounded-4xl bg-result p-5 sm:p-8 lg:p-10">
+      <div className="flex flex-wrap items-center gap-6">
+        <p
+          role="img"
+          aria-label={label}
+          className="grid size-36 shrink-0 place-content-center rounded-full bg-route text-7xl font-bold text-on-accent lg:size-44 lg:text-8xl"
+        >
+          {score}
+        </p>
+        <div className="min-w-0 flex-1 basis-60">
+          <p className="text-3xl font-bold text-brand-600 lg:text-4xl">{band}</p>
+          <p className="mt-1 text-lg">For {resumeTitle}</p>
+          <p className="mt-1 max-w-md">{note}</p>
+        </div>
+      </div>
+      <div className="relative mt-8 grid gap-5 lg:grid-cols-4 lg:gap-4">
+        <div
+          aria-hidden="true"
+          className="absolute top-3 bottom-8 left-[1.55rem] w-3 rounded-full bg-road lg:inset-x-4 lg:top-[1.55rem] lg:bottom-auto lg:h-3 lg:w-auto"
+        />
+        {SCORE_PARTS.map(({ key, name, explains }) => {
+          const share = (breakdown[key] / SCORE_WEIGHTS[key]) * 100;
+          return (
+            <div key={key} className="relative flex items-center gap-4 lg:block">
+              <div
+                role="meter"
+                aria-label={name}
+                aria-valuenow={breakdown[key]}
+                aria-valuemin={0}
+                aria-valuemax={SCORE_WEIGHTS[key]}
+                className="grid size-16 shrink-0 place-content-center rounded-full"
+                style={{
+                  background: `conic-gradient(var(--color-stop) ${String(share)}%, var(--color-ring) 0)`,
+                }}
+              >
+                <span className="size-9 rounded-full bg-result" />
+              </div>
+              <div className="lg:mt-3">
+                <p className="font-bold">{name}</p>
+                <p>
+                  <b className="text-2xl text-brand-600">{breakdown[key]}</b> of{" "}
+                  {SCORE_WEIGHTS[key]}
+                  <span className="block text-sm">{explains}</span>
+                </p>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -144,47 +169,32 @@ export function ScoreReport({
   analysis: JobAnalysis & { atsScore: number; scoreBreakdown: ScoreBreakdown };
   resumeTitle: string;
 }) {
-  const band = scoreBand(analysis.atsScore);
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-5">
-        <div
-          className={`flex size-24 shrink-0 flex-col items-center justify-center rounded-full ${bandStyles[band.tone]}`}
-        >
-          <span
-            className="text-3xl font-semibold"
-            aria-label={`Score ${String(analysis.atsScore)} out of 100`}
-          >
-            {analysis.atsScore}
-          </span>
-          <span className="text-xs" aria-hidden="true">
-            out of 100
-          </span>
+    <section aria-label="Match result" className="space-y-4">
+      <ScoreHero
+        score={analysis.atsScore}
+        breakdown={analysis.scoreBreakdown}
+        resumeTitle={resumeTitle}
+      />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className={`${panel} space-y-6`}>
+          <KeywordList
+            title="Missing keywords"
+            keywords={analysis.missingKeywords}
+            tone="missing"
+            empty="Every keyword the job asks for is in this resume."
+          />
+          <KeywordList
+            title="Matched keywords"
+            keywords={analysis.matchedKeywords}
+            tone="matched"
+            empty="None of the job's keywords were found in this resume."
+          />
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-slate-900">{band.label}</p>
-          <p className="text-sm text-slate-600">For {resumeTitle}</p>
-          <p className="mt-1 text-xs text-slate-500">
-            An estimate to help you improve, not the result of any company&apos;s real system.
-          </p>
+        <div className={panel}>
+          <FeedbackList feedback={analysis.feedback} />
         </div>
       </div>
-      <Breakdown breakdown={analysis.scoreBreakdown} />
-      <div className="space-y-4">
-        <KeywordList
-          title="Matched keywords"
-          keywords={analysis.matchedKeywords}
-          tone="matched"
-          empty="None of the job's keywords were found in this resume."
-        />
-        <KeywordList
-          title="Missing keywords"
-          keywords={analysis.missingKeywords}
-          tone="missing"
-          empty="Every keyword the job asks for is in this resume."
-        />
-      </div>
-      <FeedbackList feedback={analysis.feedback} />
-    </div>
+    </section>
   );
 }

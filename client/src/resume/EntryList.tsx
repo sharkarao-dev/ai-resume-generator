@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "../components/Button";
+import { Icon } from "../components/Icon";
 
 /** A section's list of entries, such as jobs, with buttons to add, reorder and remove them. */
 export function EntryList<T>({
@@ -30,40 +31,40 @@ export function EntryList<T>({
   };
   return (
     <FormSection title={title} description={description}>
-      {items.length === 0 && <p className="text-sm text-slate-500">None added yet.</p>}
+      {items.length === 0 && <p className="text-slate-600">None added yet.</p>}
       <ol className="space-y-4">
         {items.map((item, index) => (
-          <li key={index} className="rounded-lg border border-slate-200 p-4">
+          <li key={index} className="rounded-2xl bg-ground p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium text-slate-700">
+              <p className="font-semibold text-ink">
                 {noun.charAt(0).toUpperCase() + noun.slice(1)} {index + 1}
               </p>
-              <div className="flex gap-1">
+              <div className="-mr-3 ml-auto flex gap-1">
                 <Button
                   variant="ghost"
-                  className="px-2 py-1"
+                  size="sm"
                   disabled={index === 0}
                   aria-label={`Move ${noun} ${String(index + 1)} up`}
                   onClick={() => {
                     move(index, index - 1);
                   }}
                 >
-                  ↑
+                  <Icon name="up" />
                 </Button>
                 <Button
                   variant="ghost"
-                  className="px-2 py-1"
+                  size="sm"
                   disabled={index === items.length - 1}
                   aria-label={`Move ${noun} ${String(index + 1)} down`}
                   onClick={() => {
                     move(index, index + 1);
                   }}
                 >
-                  ↓
+                  <Icon name="down" />
                 </Button>
                 <Button
                   variant="ghost"
-                  className="px-2 py-1 text-red-700"
+                  size="sm"
                   aria-label={`Remove ${noun} ${String(index + 1)}`}
                   onClick={() => {
                     onChange(items.filter((_, position) => position !== index));
@@ -95,7 +96,7 @@ export function EntryList<T>({
         + Add {noun}
       </Button>
       {items.length >= max && (
-        <p className="text-xs text-slate-500">
+        <p className="text-sm text-slate-600">
           You can add at most {max} {noun}s.
         </p>
       )}
@@ -113,10 +114,10 @@ export function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="space-y-5 rounded-3xl bg-white p-5 sm:p-7 [&_section]:p-0">
       <div>
-        <h2 className="font-semibold text-slate-900">{title}</h2>
-        {description && <p className="mt-0.5 text-sm text-slate-600">{description}</p>}
+        <h2 className="text-xl font-bold text-ink">{title}</h2>
+        {description && <p className="mt-1 text-slate-600">{description}</p>}
       </div>
       {children}
     </section>

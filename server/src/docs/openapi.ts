@@ -523,10 +523,10 @@ export function buildOpenApiDocument() {
   return {
     openapi: "3.1.0",
     info: {
-      title: "AI-Powered Resume Builder API",
+      title: "Resuway API",
       version: "0.1.0",
       description:
-        "REST API for the AI-Powered Resume Builder & Job Matching System.\n\n" +
+        "REST API for Resuway, the AI-Powered Resume Builder & Job Matching System.\n\n" +
         "Every response uses one of two formats: `{ success: true, message, data }` or " +
         "`{ success: false, message, errors? }`.\n\n" +
         "To call a private endpoint here: log in, copy `data.token` from the response, " +
