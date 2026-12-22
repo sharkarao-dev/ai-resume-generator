@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { errorMessage } from "../api/client";
 import { useAuth } from "../auth/auth-context";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { showError } from "../snackbar";
 import { ButtonLink } from "./Button";
+import { PageLoading } from "./Feedback";
+import { Snackbar } from "./Snackbar";
 
 /** The R's leg is the road that runs through the design. */
-function Logo({ nameOnPhones = false }: { nameOnPhones?: boolean }) {
+function Logo({ nameClass = "" }: { nameClass?: string }) {
   return (
     <Link
       to="/"
@@ -26,7 +28,7 @@ function Logo({ nameOnPhones = false }: { nameOnPhones?: boolean }) {
         <path className="stroke-route" d="M29 38C39 38 38 50 52 50" />
       </svg>
       {/* Where there is no room for the name, screen readers still hear it. */}
-      <span className={nameOnPhones ? "" : "sr-only sm:not-sr-only"}>Resuway</span>
+      <span className={nameClass}>Resuway</span>
     </Link>
   );
 }
@@ -35,7 +37,7 @@ function AccountMenu() {
   const { user, logout, logoutEverywhere } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
   if (!user) return null;
   return (
     <div className="relative">
@@ -77,24 +79,22 @@ function AccountMenu() {
           <button
             type="button"
             role="menuitem"
-            className="block min-h-11 w-full rounded-xl px-3 text-left hover:bg-brand-50"
+            className="block min-h-11 w-full rounded-xl px-3 text-left hover:bg-brand-50 disabled:text-slate-500"
+            disabled={busy}
             onClick={async () => {
+              setBusy(true);
               try {
                 await logoutEverywhere();
                 await navigate("/");
                 logout();
               } catch (failure) {
-                setError(errorMessage(failure));
+                showError(failure);
+                setBusy(false);
               }
             }}
           >
-            Log out on all devices
+            {busy ? "Logging out…" : "Log out on all devices"}
           </button>
-          {error && (
-            <p role="alert" className="px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
         </div>
       )}
     </div>
@@ -125,19 +125,21 @@ function Footer() {
   );
 }
 
-/** Pages for visitors: a plain bar at the top. */
+/** Pages for visitors. The bar stays at the top, except on the landing page. */
 function PublicLayout({ home }: { home: boolean }) {
   const { status } = useAuth();
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
-      <header className={home ? "bg-scene" : ""}>
-        <div className="flex h-20 items-center justify-between gap-4 px-4 lg:px-8">
-          <Logo />
+      <header className={home ? "bg-scene" : "sticky top-0 z-20 bg-ground"}>
+        <div className="flex h-20 items-center justify-between gap-2 px-4 lg:px-8">
+          <Logo nameClass={status === "user" ? "max-[359px]:sr-only" : "sr-only sm:not-sr-only"} />
           <nav className="flex items-center gap-1 whitespace-nowrap" aria-label="Main">
             <ThemeSwitch />
-            {status === "user" ? (
-              <ButtonLink to="/dashboard">Dashboard</ButtonLink>
+            {status === "loading" ? null : status === "user" ? (
+              <ButtonLink to="/dashboard" className="max-sm:px-4">
+                Dashboard
+              </ButtonLink>
             ) : (
               <>
                 <ButtonLink to="/login" variant="ghost">
@@ -165,11 +167,11 @@ function AppLayout() {
   return (
     <div className="flex min-h-dvh flex-col max-lg:pb-24">
       <SkipLink />
-      <header className="flex items-center justify-between px-4 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
-        <Logo nameOnPhones />
+      <header className="sticky top-0 z-20 flex items-center justify-between bg-ground px-4 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+        <Logo />
         {/* A floating bar at the top on wide screens, tabs at the bottom on phones. */}
         <nav
-          className="on-brand flex items-center gap-1 rounded-full bg-panel p-1.5 whitespace-nowrap text-on-panel shadow-[0_10px_30px_#0c241940] max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-20"
+          className="on-brand flex items-center gap-1 rounded-full bg-panel p-1.5 whitespace-nowrap text-on-panel shadow-[0_10px_30px_#0c241940] max-lg:fixed max-lg:inset-x-4 max-lg:bottom-3"
           aria-label="Main"
         >
           {pages.map((page) => (
@@ -200,5 +202,18 @@ function AppLayout() {
 export function Layout() {
   const { status } = useAuth();
   const isHome = useLocation().pathname === "/";
-  return status === "user" && !isHome ? <AppLayout /> : <PublicLayout home={isHome} />;
+  // Until the saved login is checked, it is not known which header to show.
+  if (status === "loading" && !isHome) {
+    return (
+      <main className="flex min-h-dvh flex-col">
+        <PageLoading />
+      </main>
+    );
+  }
+  return (
+    <>
+      {status === "user" && !isHome ? <AppLayout /> : <PublicLayout home={isHome} />}
+      <Snackbar />
+    </>
+  );
 }
