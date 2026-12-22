@@ -64,8 +64,9 @@ The web app covers accounts, the resume builder, AI writing, job matching and PD
   Matched jobs are kept in a list, with their scores, until you delete them.
 - **Tailoring.** After a match, the AI rewrites the resume's summary, skill order and bullet
   points for the job, with suggestions for the missing keywords. The content opens on the AI
-  writing page, where it is edited and saved like any other AI content; nothing is saved
-  until you save it.
+  writing page, where it is edited and then saved as a new resume for that job, or to the
+  same resume; nothing is saved until you save it. A new resume leaves the original as it was,
+  so one resume can be tailored for many jobs, and the dashboard shows which job each is for.
 - **PDF export.** Shows the PDF the server makes and offers the same file for download,
   either with the saved AI content or with the profile only.
 
@@ -116,8 +117,9 @@ real users' data.
 3. **Tailor** the matched resume (`POST /api/jobs/tailor`). The AI writes for the job and is
    told which requirements the resume does not show; any sentence or bullet point that
    mentions one is removed. Missing requirements become suggestions to add them only if they
-   are true. As with resume writing, the user saves what they accept with
-   `PUT /api/resumes/:id/ai-content`.
+   are true. The user saves what they accept either to the same resume, with
+   `PUT /api/resumes/:id/ai-content`, or as a new one, with `POST /api/jobs/tailored-resume`.
+   That copies the resume, leaves the original unchanged and scores the job against the copy.
 
 Resume writing, analysis and tailoring share one AI allowance per user (`AI_RATE_LIMIT_MAX`).
 Each user can keep `JOB_ANALYSES_PER_USER_MAX` analyses.
@@ -210,6 +212,7 @@ browser (jsdom) with the API replaced by fixed answers, so they need no server.
 | POST | `/api/jobs/analyze` | Analyse a job description and save its requirements (FR006) | Private |
 | POST | `/api/jobs/match` | Score a resume against an analysed job, with feedback (FR007) | Private |
 | POST | `/api/jobs/tailor` | Tailoring suggestions for the matched resume (FR008) | Private |
+| POST | `/api/jobs/tailored-resume` | Save tailored content as a new resume and score it (FR008) | Private |
 | GET | `/api/jobs` | List the user's job analyses, newest first | Private |
 | GET | `/api/jobs/:id` | Get one of the user's job analyses | Private |
 | DELETE | `/api/jobs/:id` | Delete one of the user's job analyses | Private |

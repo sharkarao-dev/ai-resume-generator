@@ -7,6 +7,7 @@ const summary = (overrides: object = {}) => ({
   title: "Frontend CV",
   fullName: "Ayesha Khan",
   completeness: { isComplete: true, missing: [] },
+  tailoredFor: null,
   createdAt: "2026-12-20T10:00:00.000Z",
   updatedAt: "2026-12-21T10:00:00.000Z",
   ...overrides,
@@ -22,6 +23,7 @@ describe("dashboard", () => {
           summary({
             id: "6765f2d4a1b2c3d4e5f60720",
             title: "Draft CV",
+            tailoredFor: { analysisId: "a1", jobTitle: "Web Developer" },
             fullName: null,
             completeness: { isComplete: false, missing: ["Email", "At least one skill"] },
           }),
@@ -36,6 +38,8 @@ describe("dashboard", () => {
     // The card pictures the user's own resume, not the sample from the landing page.
     expect(cards[0]).toHaveTextContent("Ayesha Khan");
     expect(cards[0]).not.toHaveTextContent("Sana Malik");
+    expect(cards[0]).not.toHaveTextContent("Tailored for");
+    expect(cards[1]).toHaveTextContent("Tailored for Web Developer");
     expect(cards[1]).toHaveTextContent("Draft");
     expect(cards[1]).toHaveTextContent("Still needed: Email, At least one skill");
     expect(within(cards[1]!).getByRole("link", { name: "Write with AI" })).toHaveAttribute(

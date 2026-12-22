@@ -5,6 +5,7 @@ import { sendSuccess } from "../utils/response.js";
 import type {
   AnalyzeJobInput,
   MatchJobInput,
+  TailoredResumeInput,
   TailorJobInput,
 } from "../validators/job.validator.js";
 
@@ -28,6 +29,11 @@ export async function tailorResume(req: WithBody<TailorJobInput>, res: Response)
     "Suggestions ready. Review them, then save what you accept to your resume.",
     result,
   );
+}
+
+export async function createTailoredResume(req: WithBody<TailoredResumeInput>, res: Response) {
+  const result = await jobService.createTailoredResume(getAuthUser(req).id, req.body);
+  sendSuccess(res, "Tailored resume created", result, 201);
 }
 
 export async function listAnalyses(req: Request, res: Response) {

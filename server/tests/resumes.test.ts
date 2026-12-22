@@ -235,7 +235,7 @@ describe("resume profiles (FR003, NFR004)", () => {
 
       const [summary] = (await as(token).list()).body.data.resumes;
       expect(Object.keys(summary).sort()).toEqual(
-        ["completeness", "createdAt", "fullName", "id", "title", "updatedAt"].sort(),
+        ["completeness", "createdAt", "fullName", "id", "tailoredFor", "title", "updatedAt"].sort(),
       );
       expect(summary).toMatchObject({ title: fullResume.title, fullName: "Ayesha Khan" });
     });

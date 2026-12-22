@@ -67,6 +67,7 @@ const resumeSummary = (id: string, title: string, isComplete = true) => ({
   title,
   fullName: "Ayesha Khan",
   completeness: { isComplete, missing: isComplete ? [] : ["At least one skill"] },
+  tailoredFor: null as object | null,
   createdAt: "2026-12-20T10:00:00.000Z",
   updatedAt: "2026-12-21T10:00:00.000Z",
 });
@@ -276,11 +277,128 @@ describe("tailoring (FR008)", () => {
     // Nothing is saved until the user saves.
     expect(calls.some((call) => call.method === "PUT")).toBe(false);
 
-    await person.click(screen.getByRole("button", { name: "Save to resume" }));
+    await person.click(screen.getByRole("button", { name: "Update this resume" }));
     expect(await screen.findByText(/Saved to your resume/)).toBeVisible();
     expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({
       targetRole: "Junior Frontend Developer",
       summary: "Frontend intern who builds React pages and uses Git daily.",
+    });
+  });
+
+  describe("saving as a new resume", () => {
+    const copyId = "6765f2d4a1b2c3d4e5f60730";
+    const tailoredFor = { analysisId: jobId, jobTitle: "Junior Frontend Developer" };
+    const review = (resume: object = {}) => ({
+      ...loggedIn,
+      [`GET /api/jobs/${jobId}`]: ok({
+        analysis: analysis({ ...matched, tailoredContent: tailored }),
+      }),
+      [`GET /api/resumes/${resumeId}`]: ok({ resume: savedResume(resume) }),
+    });
+    const path = `/resumes/${resumeId}/ai?analysis=${jobId}`;
+    const buttons = () =>
+      screen
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+        .filter((text) => text === "Save as new resume" || text === "Update this resume");
+
+    it("saves the edited content under the chosen name and shows the new score", async () => {
+      let saved = false;
+      const calls = mockApi({
+        ...review(),
+        [`GET /api/jobs/${jobId}`]: () =>
+          ok({
+            analysis: analysis({
+              ...matched,
+              tailoredContent: tailored,
+              ...(saved && { resumeId: copyId, atsScore: 81 }),
+            }),
+          }),
+        "GET /api/resumes": ok({
+          resumes: [
+            { ...resumeSummary(copyId, "My tailored CV"), tailoredFor },
+            resumeSummary(resumeId, "Frontend CV"),
+          ],
+        }),
+        "POST /api/jobs/tailored-resume": () => {
+          saved = true;
+          return {
+            status: 201,
+            ...ok({ resume: savedResume({ id: copyId, title: "My tailored CV", tailoredFor }) }),
+          };
+        },
+      });
+      const { user: person, router } = renderApp(path, { loggedIn: true });
+
+      const name = await screen.findByLabelText("Name of the new resume");
+      expect(name).toHaveValue("Frontend CV - Junior Frontend Developer");
+      expect(buttons()).toEqual(["Save as new resume", "Update this resume"]);
+      await person.clear(name);
+      await person.type(name, "My tailored CV ");
+      await person.type(screen.getByLabelText("Professional summary"), " Edited.");
+      await person.click(screen.getByRole("button", { name: "Save as new resume" }));
+
+      expect(await screen.findByLabelText("Score 81 out of 100")).toBeVisible();
+      expect(screen.getByText(/Saved as "My tailored CV"/)).toBeVisible();
+      expect(router.state.location.pathname).toBe(`/jobs/${jobId}`);
+      expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+        analysisId: jobId,
+        resumeId,
+        title: "My tailored CV",
+        content: { summary: `${tailored.content.summary} Edited.` },
+      });
+      // The original resume is never written to.
+      expect(calls.some((call) => call.method === "PUT")).toBe(false);
+      expect(screen.getByRole("link", { name: "Open tailored resume" })).toHaveAttribute(
+        "href",
+        `/resumes/${copyId}/ai`,
+      );
+    });
+
+    it("stays on the page with the edits when saving fails", async () => {
+      mockApi({
+        ...review(),
+        "POST /api/jobs/tailored-resume": fail(409, "You can keep at most 20 resumes."),
+      });
+      const { user: person, router } = renderApp(path, { loggedIn: true });
+      await person.type(await screen.findByLabelText("Professional summary"), " Edited.");
+      await person.click(screen.getByRole("button", { name: "Save as new resume" }));
+
+      expect(await screen.findByText("You can keep at most 20 resumes.")).toBeVisible();
+      expect(router.state.location.pathname).toBe(`/resumes/${resumeId}/ai`);
+      expect(screen.getByLabelText("Professional summary")).toHaveValue(
+        `${tailored.content.summary} Edited.`,
+      );
+      expect(screen.getByRole("button", { name: "Save as new resume" })).toBeEnabled();
+    });
+
+    it("puts updating first for a copy already made for this job", async () => {
+      mockApi(review({ tailoredFor }));
+      renderApp(path, { loggedIn: true });
+      await screen.findByLabelText("Name of the new resume");
+      expect(buttons()).toEqual(["Update this resume", "Save as new resume"]);
+    });
+
+    it("names a copy of a copy after the new job only", async () => {
+      mockApi(
+        review({
+          title: "Frontend CV - Web Developer",
+          tailoredFor: { analysisId: "6765f2d4a1b2c3d4e5f60899", jobTitle: "Web Developer" },
+        }),
+      );
+      renderApp(path, { loggedIn: true });
+      expect(await screen.findByLabelText("Name of the new resume")).toHaveValue(
+        "Frontend CV - Junior Frontend Developer",
+      );
+      expect(buttons()).toEqual(["Save as new resume", "Update this resume"]);
+    });
+
+    it("is offered only for content tailored for a job", async () => {
+      mockApi(review());
+      renderApp(`/resumes/${resumeId}/ai`, { loggedIn: true });
+      expect(await screen.findByRole("button", { name: "Save to resume" })).toBeVisible();
+      expect(screen.queryByLabelText("Name of the new resume")).toBeNull();
+      expect(buttons()).toEqual([]);
     });
   });
 

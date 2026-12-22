@@ -60,6 +60,16 @@ export const jobApi = {
       method: "POST",
       body: { analysisId },
     }),
+  createTailoredResume: (input: {
+    analysisId: string;
+    resumeId: string;
+    title: string;
+    content: AiContentInput;
+  }) =>
+    api<{ resume: Resume; analysis: JobAnalysis }>("/jobs/tailored-resume", {
+      method: "POST",
+      body: input,
+    }),
   remove: (id: string) => api<Record<string, never>>(jobPath(id), { method: "DELETE" }),
 };
 

@@ -1,5 +1,6 @@
 import { env } from "../config/env.js";
 import { AiServiceError } from "../integrations/ai/index.js";
+import type { ResumeDocument } from "../models/resume.model.js";
 import { JobAnalysis, type JobAnalysisDocument } from "../models/job-analysis.model.js";
 import { AppError, ConflictError, NotFoundError } from "../utils/errors.js";
 import { aiAnswerSchema, GENERATED_SECTIONS } from "../validators/ai.validator.js";
@@ -7,6 +8,7 @@ import {
   jobAnalysisAnswerSchema,
   type AnalyzeJobInput,
   type MatchJobInput,
+  type TailoredResumeInput,
   type TailorJobInput,
 } from "../validators/job.validator.js";
 import { runAiTask } from "./ai-task.service.js";
@@ -30,7 +32,7 @@ import {
   TAILOR_SYSTEM_PROMPT,
   type TailoringJob,
 } from "./resume-tailoring.js";
-import { findOwnedResume } from "./resume.service.js";
+import { copyResumeForJob, findOwnedResume } from "./resume.service.js";
 
 // An analysis that does not exist and one that belongs to someone else get the same answer
 // (NFR004).
@@ -121,6 +123,17 @@ export async function analyzeJob(userId: string, input: AnalyzeJobInput) {
   };
 }
 
+/** Scores a resume against the job and makes it the analysis's matched resume. */
+async function saveMatch(analysis: JobAnalysisDocument, resume: ResumeDocument) {
+  const result = scoreResume(resume.toObject(), {
+    jobTitle: analysis.jobTitle ?? null,
+    requirements: analysis.requirements,
+  });
+  analysis.set({ resumeId: resume._id, ...result, matchedAt: new Date() });
+  await analysis.save();
+  return toAnalysisResponse(analysis);
+}
+
 /**
  * Scores one of the user's resumes against an analysed job (FR007, UC005 steps 1 to 4) and
  * saves the result on the analysis. Matching again, with the same or another resume,
@@ -129,14 +142,7 @@ export async function analyzeJob(userId: string, input: AnalyzeJobInput) {
 export async function matchJob(userId: string, input: MatchJobInput) {
   const analysis = await findOwnedAnalysis(userId, input.analysisId);
   const resume = await findOwnedResume(userId, input.resumeId);
-
-  const result = scoreResume(resume.toObject(), {
-    jobTitle: analysis.jobTitle ?? null,
-    requirements: analysis.requirements,
-  });
-  analysis.set({ resumeId: resume._id, ...result, matchedAt: new Date() });
-  await analysis.save();
-  return toAnalysisResponse(analysis);
+  return saveMatch(analysis, resume);
 }
 
 /**
@@ -197,6 +203,20 @@ export async function tailorResume(userId: string, input: TailorJobInput) {
   analysis.tailoredContent = tailored;
   await analysis.save();
   return { analysisId: analysis.id, ...tailored };
+}
+
+/**
+ * Saves reviewed content as a new resume for the job, leaving the original as it was, and
+ * matches the job with the new resume so its score is of the version the user will send.
+ */
+export async function createTailoredResume(userId: string, input: TailoredResumeInput) {
+  const analysis = await findOwnedAnalysis(userId, input.analysisId);
+  const { document, response } = await copyResumeForJob(userId, input.resumeId, {
+    title: input.title,
+    content: input.content,
+    tailoredFor: { analysisId: analysis._id, jobTitle: analysis.jobTitle ?? null },
+  });
+  return { resume: response, analysis: await saveMatch(analysis, document) };
 }
 
 /** The user's analyses, newest first, as summaries for the dashboard. */

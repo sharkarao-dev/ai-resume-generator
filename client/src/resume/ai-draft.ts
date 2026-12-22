@@ -2,8 +2,10 @@ import type {
   AiContentInput,
   GeneratedContent,
   GeneratedSection,
+  Resume,
   SavedAiContent,
 } from "../api/types";
+import { LIMITS } from "./resume-form";
 
 /** The content being reviewed. Bullets are kept per entry index; an empty list means none. */
 export interface Draft {
@@ -60,4 +62,16 @@ export function toAiContentInput(draft: Draft): AiContentInput {
     experience: toEntries(draft.experience),
     projects: toEntries(draft.projects),
   };
+}
+
+/**
+ * A name for a copy of the resume made for a job, such as "Frontend CV - Junior Developer".
+ * A copy of a copy names the new job instead of adding to the old one.
+ */
+export function copyTitle(resume: Pick<Resume, "title" | "tailoredFor">, job: string) {
+  const oldJob = resume.tailoredFor?.jobTitle;
+  const suffix = oldJob ? ` - ${oldJob}` : "";
+  const base =
+    suffix && resume.title.endsWith(suffix) ? resume.title.slice(0, -suffix.length) : resume.title;
+  return `${base} - ${job}`.slice(0, LIMITS.title).trim();
 }

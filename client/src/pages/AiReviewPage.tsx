@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { errorMessage } from "../api/client";
 import { aiApi, jobApi, resumeApi } from "../api/endpoints";
 import { GENERATED_SECTIONS, type GeneratedSection, type Resume } from "../api/types";
@@ -8,7 +8,13 @@ import { Alert, BusyScreen, PageLoading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { PageHeader, PreviewPane, SaveBar, WithPreview } from "../components/Page";
 import { TextArea, TextField } from "../components/Fields";
-import { draftFromSaved, mergeGenerated, toAiContentInput, type Draft } from "../resume/ai-draft";
+import {
+  copyTitle,
+  draftFromSaved,
+  mergeGenerated,
+  toAiContentInput,
+  type Draft,
+} from "../resume/ai-draft";
 import { FormSection } from "../resume/EntryList";
 import { experienceLabel, LIMITS, toInput } from "../resume/resume-form";
 import { ResumePreview } from "../resume/ResumePreview";
@@ -171,11 +177,12 @@ function SkillsEditor({
 
 export function AiReviewPage() {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
   const [resume, setResume] = useState<Resume>();
   const [draft, setDraft] = useState<Draft>();
   const [loadError, setLoadError] = useState<string>();
   const [chosen, setChosen] = useState<GeneratedSection[]>([...GENERATED_SECTIONS]);
-  const [busy, setBusy] = useState<"generate" | GeneratedSection | "save">();
+  const [busy, setBusy] = useState<"generate" | GeneratedSection | "save" | "copy">();
   const [result, setResult] = useState<{ provider: string; warnings: string[] }>();
   // Opened from a job match with ?analysis=: start from the content tailored for that job.
   const [searchParams] = useSearchParams();
@@ -185,6 +192,7 @@ export function AiReviewPage() {
     jobTitle: string;
     suggestions: string[];
   }>();
+  const [newTitle, setNewTitle] = useState("");
   const [tailoredMissing, setTailoredMissing] = useState(false);
 
   useEffect(() => {
@@ -210,6 +218,7 @@ export function AiReviewPage() {
             jobTitle: analysis.jobTitle ?? "this job",
             suggestions: tailored.suggestions,
           });
+          setNewTitle(copyTitle(data.resume, analysis.jobTitle ?? "tailored"));
         } else {
           setDraft(saved);
           setTailoredMissing(analysisId !== null);
@@ -264,8 +273,40 @@ export function AiReviewPage() {
     }
   };
 
+  const saveCopy = async (jobAnalysisId: string) => {
+    setBusy("copy");
+    closeSnack();
+    try {
+      const { data } = await jobApi.createTailoredResume({
+        analysisId: jobAnalysisId,
+        resumeId: id,
+        title: newTitle.trim(),
+        content: toAiContentInput(draft),
+      });
+      showSuccess(`Saved as "${data.resume.title}". Its score for this job is below.`);
+      await navigate(`/jobs/${jobAnalysisId}`);
+    } catch (failure) {
+      showError(failure);
+      setBusy(undefined);
+    }
+  };
+
+  // Tailoring a copy again improves that copy, so updating it comes first.
+  const isCopyForThisJob =
+    tailoredFor !== undefined && resume.tailoredFor?.analysisId === tailoredFor.analysisId;
+
   const input = toInput(resume);
   const preview = toAiContentInput(draft);
+  const copyButton = (jobAnalysisId: string, variant: "accent" | "secondary") => (
+    <Button
+      variant={variant}
+      busy={busy === "copy"}
+      disabled={busy !== undefined}
+      onClick={() => void saveCopy(jobAnalysisId)}
+    >
+      {busy === "copy" ? "Saving…" : "Save as new resume"}
+    </Button>
+  );
 
   if (!resume.completeness.isComplete) {
     return (
@@ -305,8 +346,10 @@ export function AiReviewPage() {
       {tailoredFor && (
         <Alert tone="info" title={`Tailored for ${tailoredFor.jobTitle}`}>
           <p className="mt-1">
-            The content below was written for this job and is not saved yet. Edit it, then save what
-            you accept.
+            The content below was written for this job and is not saved yet. Edit it, then save it
+            {isCopyForThisJob
+              ? " to this resume."
+              : ` as a new resume to keep ${resume.title} as it is.`}
           </p>
           {tailoredFor.suggestions.length > 0 && (
             <ul className="mt-2 list-disc space-y-0.5 pl-5" aria-label="Suggestions">
@@ -328,7 +371,7 @@ export function AiReviewPage() {
           title="No tailored content was found for this resume, so your saved content is shown."
         />
       )}
-      {busy && busy !== "save" && (
+      {busy && busy !== "save" && busy !== "copy" && (
         <BusyScreen title="Writing with AI" text="This can take a few seconds." />
       )}
       {result?.provider === "demo" && (
@@ -343,6 +386,22 @@ export function AiReviewPage() {
           title="Some AI suggestions were removed because they were not in your profile"
           items={result.warnings}
         />
+      )}
+
+      {tailoredFor && (
+        <FormSection
+          title="New resume"
+          description={`Used when you choose "Save as new resume". ${resume.title} is not changed.`}
+        >
+          <TextField
+            label="Name of the new resume"
+            maxLength={LIMITS.title}
+            value={newTitle}
+            onChange={(event) => {
+              setNewTitle(event.target.value);
+            }}
+          />
+        </FormSection>
       )}
 
       <FormSection
@@ -451,17 +510,21 @@ export function AiReviewPage() {
       )}
 
       <SaveBar>
+        {tailoredFor && !isCopyForThisJob && copyButton(tailoredFor.analysisId, "accent")}
         <Button
-          variant="accent"
+          variant={tailoredFor && !isCopyForThisJob ? "secondary" : "accent"}
           busy={busy === "save"}
           disabled={busy !== undefined}
           onClick={() => void save()}
         >
-          {busy === "save" ? "Saving…" : "Save to resume"}
+          {busy === "save" ? "Saving…" : tailoredFor ? "Update this resume" : "Save to resume"}
         </Button>
-        <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
-          Export PDF
-        </ButtonLink>
+        {tailoredFor && isCopyForThisJob && copyButton(tailoredFor.analysisId, "secondary")}
+        {!tailoredFor && (
+          <ButtonLink to={`/resumes/${id}/export`} variant="secondary">
+            Export PDF
+          </ButtonLink>
+        )}
         <ButtonLink to={`/resumes/${id}/edit`} variant="secondary">
           Edit profile
         </ButtonLink>
