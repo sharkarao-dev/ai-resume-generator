@@ -650,9 +650,9 @@ export function ResumeBuilderPage() {
           description="How your PDF looks. The preview shows it, and you can change it at any time."
         >
           <TemplatePicker
-            value={form.template}
-            onChange={(template) => {
-              setForm({ ...form, template });
+            value={form}
+            onChange={(look) => {
+              setForm({ ...form, ...look });
             }}
           />
         </FormSection>
