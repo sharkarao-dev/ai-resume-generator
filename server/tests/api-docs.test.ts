@@ -218,6 +218,15 @@ describe("API documentation", () => {
       expect(saved.status).toBe(200);
       check(saved, "/api/resumes/{id}/ai-content", "put");
 
+      check(
+        await request(app)
+          .put(`/api/resumes/${id}/template`)
+          .set(auth)
+          .send({ template: "modern" }),
+        "/api/resumes/{id}/template",
+        "put",
+      );
+
       const incomplete = await request(app).post("/api/resumes").set(auth).send({ title: "Draft" });
       const refused = await request(app)
         .post("/api/ai/generate-resume")

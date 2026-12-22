@@ -8,6 +8,7 @@ import {
   formatMonth,
   type PdfResume,
 } from "../src/services/resume-pdf.layout.js";
+import { RESUME_TEMPLATES } from "../src/validators/resume.validator.js";
 import { pdfPages, pdfText } from "./pdf-text.js";
 
 const resume: PdfResume = {
@@ -118,11 +119,19 @@ describe("PDF layout helpers", () => {
 });
 
 describe("resume PDF (FR009)", () => {
-  it("contains every section as text, in the standard order", async () => {
-    const text = await pdfText(await renderResumePdf(resume, null));
+  it.each(RESUME_TEMPLATES)("%s has every section as text, in order", async (template) => {
+    const text = await pdfText(await renderResumePdf({ ...resume, template }, null));
 
-    const order = ["Ayesha Khan", "SUMMARY", "SKILLS", "EXPERIENCE", "PROJECTS", "EDUCATION"];
-    const positions = [...order, "CERTIFICATIONS", "LANGUAGES"].map((part) => text.indexOf(part));
+    expect(text.startsWith("Ayesha Khan")).toBe(true);
+    const positions = [
+      "Summary",
+      "Skills",
+      "Experience",
+      "Projects",
+      "Education",
+      "Certifications",
+      "Languages",
+    ].map((title) => text.search(new RegExp(`^${title}$`, "im")));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
 
@@ -162,6 +171,23 @@ describe("resume PDF (FR009)", () => {
     expect(text).toContain("Taught maths.");
   });
 
+  it("uses the classic template when none is stored", () => {
+    expect(buildResumePdf(resume, null)).toEqual(
+      buildResumePdf({ ...resume, template: "classic" }, null),
+    );
+  });
+
+  it("fits more on a page with compact", async () => {
+    const long: PdfResume = {
+      ...resume,
+      experience: Array.from({ length: 12 }, () => resume.experience?.[0] ?? {}),
+    };
+    const pages = async (template: "classic" | "compact") =>
+      (await pdfPages(await renderResumePdf({ ...long, template }, null))).length;
+    expect(await pages("classic")).toBe(2);
+    expect(await pages("compact")).toBe(1);
+  });
+
   it("leaves out sections the resume does not have", async () => {
     const text = await pdfText(
       await renderResumePdf(
@@ -179,11 +205,12 @@ describe("resume PDF (FR009)", () => {
     }
   });
 
-  it("never ends a page with a heading or an entry title", async () => {
+  it.each(RESUME_TEMPLATES)("%s never ends a page with a heading or title", async (template) => {
     // Entries of one title and one line each, after a summary of growing length, so that in
     // some of these layouts a page would otherwise end between a title and its line.
     for (let lines = 0; lines < 8; lines++) {
       const shifted: PdfResume = {
+        template,
         personalInfo: { fullName: "A", summary: "Summary line. ".repeat(12 * lines) },
         experience: Array.from({ length: 70 }, (_, i) => ({
           jobTitle: `Job ${String(i)}`,
