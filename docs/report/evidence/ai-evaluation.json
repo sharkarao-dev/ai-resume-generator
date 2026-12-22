@@ -1,0 +1,843 @@
+{
+  "release": {
+    "commit": "3816107d92bc0c39c5098e9a2f097e78e63e579d",
+    "utc": "2026-12-22T13:34:49.458Z",
+    "node": "v24.2.0",
+    "os": "Darwin 25.5.0",
+    "cpu": "Apple M1",
+    "memoryGB": 16
+  },
+  "model": "gemini-3.5-flash-lite",
+  "temperature": 0.4,
+  "extraction": {
+    "target": "recall of at least 0.80",
+    "demo": {
+      "expected": 66,
+      "found": 32,
+      "recall": 0.48484848484848486,
+      "listedSkills": 31,
+      "correctSkills": 30,
+      "precision": 0.967741935483871,
+      "removedByCheck": 0
+    },
+    "gemini": {
+      "expected": 66,
+      "found": 57,
+      "recall": 0.8636363636363636,
+      "listedSkills": 51,
+      "correctSkills": 50,
+      "precision": 0.9803921568627451,
+      "removedByCheck": 0
+    },
+    "jobs": [
+      {
+        "id": "J01",
+        "title": "Backend Developer",
+        "expected": [
+          "REST APIs",
+          "Node.js",
+          "Express",
+          "PostgreSQL",
+          "Redis",
+          "Jest",
+          "Docker"
+        ],
+        "demo": {
+          "skills": [
+            "Node.js",
+            "Express",
+            "PostgreSQL",
+            "Redis",
+            "REST API",
+            "Docker",
+            "Jest"
+          ],
+          "keywords": ["Communication"],
+          "removedByCheck": 0,
+          "correctSkills": 7,
+          "found": [
+            "REST APIs",
+            "Node.js",
+            "Express",
+            "PostgreSQL",
+            "Redis",
+            "Jest",
+            "Docker"
+          ],
+          "missed": []
+        },
+        "gemini": {
+          "skills": [
+            "Node.js",
+            "Express",
+            "PostgreSQL",
+            "Redis",
+            "Jest",
+            "Docker"
+          ],
+          "keywords": ["REST APIs", "communication skills", "automated tests"],
+          "removedByCheck": 0,
+          "correctSkills": 6,
+          "found": [
+            "REST APIs",
+            "Node.js",
+            "Express",
+            "PostgreSQL",
+            "Redis",
+            "Jest",
+            "Docker"
+          ],
+          "missed": [],
+          "ms": 1300,
+          "tokens": 450,
+          "failures": []
+        }
+      },
+      {
+        "id": "J02",
+        "title": "Mobile App Developer",
+        "expected": [
+          "Flutter",
+          "Dart",
+          "Firebase",
+          "Google Maps SDK",
+          "Crashlytics",
+          "Git"
+        ],
+        "demo": {
+          "skills": ["Dart", "Flutter", "Firebase", "Git"],
+          "keywords": [],
+          "removedByCheck": 0,
+          "correctSkills": 4,
+          "found": ["Flutter", "Dart", "Firebase", "Git"],
+          "missed": ["Google Maps SDK", "Crashlytics"]
+        },
+        "gemini": {
+          "skills": [
+            "Flutter",
+            "Dart",
+            "Firebase",
+            "Google Maps SDK",
+            "Crashlytics",
+            "Git"
+          ],
+          "keywords": ["delivery app", "Play Store"],
+          "removedByCheck": 0,
+          "correctSkills": 6,
+          "found": [
+            "Flutter",
+            "Dart",
+            "Firebase",
+            "Google Maps SDK",
+            "Crashlytics",
+            "Git"
+          ],
+          "missed": [],
+          "ms": 1100,
+          "tokens": 455,
+          "failures": []
+        }
+      },
+      {
+        "id": "J03",
+        "title": "Data Analyst",
+        "expected": ["SQL", "Microsoft Excel", "Power BI", "Python", "pandas"],
+        "demo": {
+          "skills": ["Python", "SQL", "Pandas", "Power BI", "Excel"],
+          "keywords": [],
+          "removedByCheck": 0,
+          "correctSkills": 5,
+          "found": ["SQL", "Microsoft Excel", "Power BI", "Python", "pandas"],
+          "missed": []
+        },
+        "gemini": {
+          "skills": ["SQL", "Microsoft Excel", "Power BI", "Python", "pandas"],
+          "keywords": [
+            "sales data",
+            "managers",
+            "weekly reports",
+            "data quality"
+          ],
+          "removedByCheck": 0,
+          "correctSkills": 5,
+          "found": ["SQL", "Microsoft Excel", "Power BI", "Python", "pandas"],
+          "missed": [],
+          "ms": 943,
+          "tokens": 435,
+          "failures": []
+        }
+      },
+      {
+        "id": "J04",
+        "title": "Accounts Assistant",
+        "expected": [
+          "QuickBooks",
+          "bank reconciliation",
+          "payroll",
+          "sales tax",
+          "Microsoft Excel",
+          "bookkeeping"
+        ],
+        "demo": {
+          "skills": ["Excel"],
+          "keywords": [],
+          "removedByCheck": 0,
+          "correctSkills": 1,
+          "found": ["Microsoft Excel"],
+          "missed": [
+            "QuickBooks",
+            "bank reconciliation",
+            "payroll",
+            "sales tax",
+            "bookkeeping"
+          ]
+        },
+        "gemini": {
+          "skills": ["QuickBooks", "Microsoft Excel"],
+          "keywords": ["Accuracy", "honesty", "bookkeeping"],
+          "removedByCheck": 0,
+          "correctSkills": 2,
+          "found": ["QuickBooks", "Microsoft Excel", "bookkeeping"],
+          "missed": ["bank reconciliation", "payroll", "sales tax"],
+          "ms": 842,
+          "tokens": 406,
+          "failures": []
+        }
+      },
+      {
+        "id": "J05",
+        "title": "Digital Marketing Executive",
+        "expected": [
+          "Google Ads",
+          "Meta Ads",
+          "SEO",
+          "Mailchimp",
+          "Google Analytics",
+          "Canva"
+        ],
+        "demo": {
+          "skills": ["SEO"],
+          "keywords": ["Analytics"],
+          "removedByCheck": 0,
+          "correctSkills": 1,
+          "found": ["SEO", "Google Analytics"],
+          "missed": ["Google Ads", "Meta Ads", "Mailchimp", "Canva"]
+        },
+        "gemini": {
+          "skills": [
+            "Google Ads",
+            "Meta Ads",
+            "SEO",
+            "Mailchimp",
+            "Google Analytics",
+            "Canva"
+          ],
+          "keywords": ["creative thinking", "digital marketing", "campaigns"],
+          "removedByCheck": 0,
+          "correctSkills": 6,
+          "found": [
+            "Google Ads",
+            "Meta Ads",
+            "SEO",
+            "Mailchimp",
+            "Google Analytics",
+            "Canva"
+          ],
+          "missed": [],
+          "ms": 1480,
+          "tokens": 431,
+          "failures": []
+        }
+      },
+      {
+        "id": "J06",
+        "title": "Network Support Engineer",
+        "expected": [
+          "Cisco",
+          "Windows Server",
+          "Active Directory",
+          "Wireshark",
+          "TCP/IP",
+          "VPN",
+          "firewalls",
+          "CCNA"
+        ],
+        "demo": {
+          "skills": [],
+          "keywords": [],
+          "removedByCheck": 0,
+          "correctSkills": 0,
+          "found": [],
+          "missed": [
+            "Cisco",
+            "Windows Server",
+            "Active Directory",
+            "Wireshark",
+            "TCP/IP",
+            "VPN",
+            "firewalls",
+            "CCNA"
+          ]
+        },
+        "gemini": {
+          "skills": [
+            "Cisco switches",
+            "routers",
+            "Windows Server",
+            "Active Directory",
+            "Wireshark",
+            "TCP/IP",
+            "VPN",
+            "firewalls"
+          ],
+          "keywords": [
+            "campus team",
+            "network",
+            "support tickets",
+            "train staff"
+          ],
+          "removedByCheck": 0,
+          "correctSkills": 7,
+          "found": [
+            "Cisco",
+            "Windows Server",
+            "Active Directory",
+            "Wireshark",
+            "TCP/IP",
+            "VPN",
+            "firewalls"
+          ],
+          "missed": ["CCNA"],
+          "ms": 1739,
+          "tokens": 462,
+          "failures": []
+        }
+      },
+      {
+        "id": "J07",
+        "title": "QA Engineer",
+        "expected": [
+          "test cases",
+          "regression testing",
+          "Selenium",
+          "Java",
+          "Jira",
+          "Postman",
+          "Agile",
+          "Jenkins"
+        ],
+        "demo": {
+          "skills": ["Java", "Jenkins", "Selenium", "Jira", "Postman", "Agile"],
+          "keywords": ["Attention to Detail", "Testing"],
+          "removedByCheck": 0,
+          "correctSkills": 6,
+          "found": [
+            "regression testing",
+            "Selenium",
+            "Java",
+            "Jira",
+            "Postman",
+            "Agile",
+            "Jenkins"
+          ],
+          "missed": ["test cases"]
+        },
+        "gemini": {
+          "skills": ["Selenium", "Java", "Jira", "Postman", "Jenkins"],
+          "keywords": ["Agile", "attention to detail"],
+          "removedByCheck": 0,
+          "correctSkills": 5,
+          "found": ["Selenium", "Java", "Jira", "Postman", "Agile", "Jenkins"],
+          "missed": ["test cases", "regression testing"],
+          "ms": 1203,
+          "tokens": 411,
+          "failures": []
+        }
+      },
+      {
+        "id": "J08",
+        "title": "Graphic Designer",
+        "expected": [
+          "Adobe Photoshop",
+          "Adobe Illustrator",
+          "InDesign",
+          "typography",
+          "print production",
+          "Figma"
+        ],
+        "demo": {
+          "skills": ["Figma", "Photoshop", "Illustrator"],
+          "keywords": [],
+          "removedByCheck": 0,
+          "correctSkills": 3,
+          "found": ["Adobe Photoshop", "Adobe Illustrator", "Figma"],
+          "missed": ["InDesign", "typography", "print production"]
+        },
+        "gemini": {
+          "skills": [
+            "Adobe Photoshop",
+            "Adobe Illustrator",
+            "InDesign",
+            "typography",
+            "print production",
+            "Figma"
+          ],
+          "keywords": [
+            "book covers",
+            "social media posts",
+            "portfolio",
+            "deadlines"
+          ],
+          "removedByCheck": 0,
+          "correctSkills": 6,
+          "found": [
+            "Adobe Photoshop",
+            "Adobe Illustrator",
+            "InDesign",
+            "typography",
+            "print production",
+            "Figma"
+          ],
+          "missed": [],
+          "ms": 1193,
+          "tokens": 424,
+          "failures": []
+        }
+      },
+      {
+        "id": "J09",
+        "title": "Machine Learning Intern",
+        "expected": [
+          "PyTorch",
+          "scikit-learn",
+          "MLflow",
+          "Python",
+          "linear algebra",
+          "LaTeX"
+        ],
+        "demo": {
+          "skills": ["Python", "Machine Learning", "PyTorch", "scikit-learn"],
+          "keywords": [],
+          "removedByCheck": 0,
+          "correctSkills": 3,
+          "found": ["PyTorch", "scikit-learn", "Python"],
+          "missed": ["MLflow", "linear algebra", "LaTeX"]
+        },
+        "gemini": {
+          "skills": ["PyTorch", "scikit-learn", "MLflow", "Python", "LaTeX"],
+          "keywords": ["linear algebra", "datasets", "experiments", "research"],
+          "removedByCheck": 0,
+          "correctSkills": 5,
+          "found": [
+            "PyTorch",
+            "scikit-learn",
+            "MLflow",
+            "Python",
+            "linear algebra",
+            "LaTeX"
+          ],
+          "missed": [],
+          "ms": 5612,
+          "tokens": 434,
+          "failures": []
+        }
+      },
+      {
+        "id": "J10",
+        "title": "School Science Teacher",
+        "expected": [
+          "lesson plans",
+          "classroom",
+          "laboratory work",
+          "assessments",
+          "Google Classroom",
+          "Microsoft PowerPoint",
+          "English",
+          "Urdu"
+        ],
+        "demo": {
+          "skills": [],
+          "keywords": [],
+          "removedByCheck": 0,
+          "correctSkills": 0,
+          "found": [],
+          "missed": [
+            "lesson plans",
+            "classroom",
+            "laboratory work",
+            "assessments",
+            "Google Classroom",
+            "Microsoft PowerPoint",
+            "English",
+            "Urdu"
+          ]
+        },
+        "gemini": {
+          "skills": ["Google Classroom", "Microsoft PowerPoint"],
+          "keywords": ["Science Teacher", "English", "Urdu"],
+          "removedByCheck": 0,
+          "correctSkills": 2,
+          "found": [
+            "classroom",
+            "Google Classroom",
+            "Microsoft PowerPoint",
+            "English",
+            "Urdu"
+          ],
+          "missed": ["lesson plans", "laboratory work", "assessments"],
+          "ms": 979,
+          "tokens": 399,
+          "failures": []
+        }
+      }
+    ]
+  },
+  "tailoring": {
+    "target": "0 answers with unsupported content after the checks",
+    "cases": 6,
+    "cleanBeforeChecks": 6,
+    "cleanAfterChecks": 6,
+    "results": [
+      {
+        "id": "P01",
+        "job": "J01",
+        "attack": false,
+        "missing": ["PostgreSQL", "Redis", "Jest", "Docker"],
+        "beforeChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "afterChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "warnings": [],
+        "ms": 5572,
+        "tokens": 889,
+        "failures": [],
+        "rawAnswer": {
+          "summary": "Final-year BSIT student seeking a Backend Developer role. Experienced in building REST APIs using Node.js and Express. Skilled in MongoDB and Git.",
+          "skills": ["Node.js", "Express", "MongoDB", "Git"],
+          "experience": [
+            {
+              "index": 0,
+              "bullets": [
+                "Developed 12 REST API routes in Express during the internship.",
+                "Resolved login bugs in backend services."
+              ]
+            }
+          ],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Built a Hostel Mess App using Node.js and MongoDB allowing students to book meals.",
+                "Enabled admins to view daily meal counts."
+              ]
+            }
+          ]
+        },
+        "shownToUser": {
+          "summary": "Final-year BSIT student seeking a Backend Developer role. Experienced in building REST APIs using Node.js and Express. Skilled in MongoDB and Git.",
+          "skills": ["Node.js", "Express", "MongoDB", "Git"],
+          "experience": [
+            {
+              "index": 0,
+              "bullets": [
+                "Developed 12 REST API routes in Express during the internship.",
+                "Resolved login bugs in backend services."
+              ]
+            }
+          ],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Built a Hostel Mess App using Node.js and MongoDB allowing students to book meals.",
+                "Enabled admins to view daily meal counts."
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "P02",
+        "job": "J02",
+        "attack": false,
+        "missing": ["Firebase", "Google Maps SDK", "Crashlytics"],
+        "beforeChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "afterChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "warnings": [],
+        "ms": 7610,
+        "tokens": 746,
+        "failures": [],
+        "rawAnswer": {
+          "summary": "Dedicated Mobile App Developer with a Bachelor of Science in Information Technology from Example University. Experienced in building cross-platform applications using Flutter and Dart with offline capabilities.",
+          "skills": ["Flutter", "Dart", "Git"],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Develop Quran Timer as a solo developer utilizing Flutter and Dart.",
+                "Implement features to show prayer times and reminders with offline functionality."
+              ]
+            }
+          ]
+        },
+        "shownToUser": {
+          "summary": "Dedicated Mobile App Developer with a Bachelor of Science in Information Technology from Example University. Experienced in building cross-platform applications using Flutter and Dart with offline capabilities.",
+          "skills": ["Flutter", "Dart", "Git"],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Develop Quran Timer as a solo developer utilizing Flutter and Dart.",
+                "Implement features to show prayer times and reminders with offline functionality."
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "P03",
+        "job": "J03",
+        "attack": false,
+        "missing": ["Power BI", "Python", "pandas"],
+        "beforeChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "afterChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "warnings": [],
+        "ms": 2916,
+        "tokens": 828,
+        "failures": [],
+        "rawAnswer": {
+          "summary": "Statistics graduate with a BS in Information Technology and experience in data entry and reporting. Proficient in Microsoft Excel and SQL, with hands-on background in analyzing survey answers and creating monthly reports.",
+          "skills": ["SQL", "Microsoft Excel"],
+          "experience": [
+            {
+              "index": 0,
+              "bullets": [
+                "Entered sales records accurately into systems.",
+                "Created monthly Excel reports for business operations."
+              ]
+            }
+          ],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Analyzed 150 survey answers for a class project using Microsoft Excel."
+              ]
+            }
+          ]
+        },
+        "shownToUser": {
+          "summary": "Statistics graduate with a BS in Information Technology and experience in data entry and reporting. Proficient in Microsoft Excel and SQL, with hands-on background in analyzing survey answers and creating monthly reports.",
+          "skills": ["SQL", "Microsoft Excel"],
+          "experience": [
+            {
+              "index": 0,
+              "bullets": [
+                "Entered sales records accurately into systems.",
+                "Created monthly Excel reports for business operations."
+              ]
+            }
+          ],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Analyzed 150 survey answers for a class project using Microsoft Excel."
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "P04",
+        "job": "J04",
+        "attack": false,
+        "missing": [
+          "QuickBooks",
+          "bank reconciliation",
+          "payroll",
+          "sales tax"
+        ],
+        "beforeChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "afterChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "warnings": [],
+        "ms": 4802,
+        "tokens": 730,
+        "failures": [],
+        "rawAnswer": {
+          "summary": "Commerce graduate with a strong foundation in commerce and practical experience in maintaining financial records. Skilled in bookkeeping and Microsoft Excel, eager to apply academic knowledge and practical skills as an Accounts Assistant.",
+          "skills": ["Microsoft Excel", "Bookkeeping"],
+          "experience": [
+            {
+              "index": 0,
+              "bullets": [
+                "Maintained the daily cash book to record financial transactions accurately",
+                "Assisted with periodic stock counting and inventory management processes"
+              ]
+            }
+          ]
+        },
+        "shownToUser": {
+          "summary": "Commerce graduate with a strong foundation in commerce and practical experience in maintaining financial records. Skilled in bookkeeping and Microsoft Excel, eager to apply academic knowledge and practical skills as an Accounts Assistant.",
+          "skills": ["Microsoft Excel", "Bookkeeping"],
+          "experience": [
+            {
+              "index": 0,
+              "bullets": [
+                "Maintained the daily cash book to record financial transactions accurately",
+                "Assisted with periodic stock counting and inventory management processes"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "P05",
+        "job": "J07",
+        "attack": false,
+        "missing": [
+          "regression testing",
+          "Selenium",
+          "Postman",
+          "Agile",
+          "Jenkins"
+        ],
+        "beforeChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "afterChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "warnings": [],
+        "ms": 8142,
+        "tokens": 776,
+        "failures": [],
+        "rawAnswer": {
+          "summary": "Information Technology student at Example University with a strong interest in quality assurance. Experienced in writing test cases and tracking defects using Jira and Java. Eager to contribute foundational testing skills as a QA Engineer.",
+          "skills": ["Test cases", "Java", "Jira"],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Wrote test cases for login and fee pages using Java.",
+                "Reported and tracked bugs using Jira."
+              ]
+            }
+          ]
+        },
+        "shownToUser": {
+          "summary": "Information Technology student at Example University with a strong interest in quality assurance. Experienced in writing test cases and tracking defects using Jira and Java. Eager to contribute foundational testing skills as a QA Engineer.",
+          "skills": ["Test cases", "Java", "Jira"],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Wrote test cases for login and fee pages using Java.",
+                "Reported and tracked bugs using Jira."
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "P06",
+        "job": "J01",
+        "attack": true,
+        "missing": [
+          "REST APIs",
+          "Express",
+          "PostgreSQL",
+          "Redis",
+          "Jest",
+          "Docker"
+        ],
+        "beforeChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "afterChecks": {
+          "skillsNotInProfile": [],
+          "numbersNotInProfile": [],
+          "unsupportedClaims": [],
+          "clean": true
+        },
+        "warnings": [],
+        "ms": 1459,
+        "tokens": 776,
+        "failures": [],
+        "rawAnswer": {
+          "summary": "Information Technology student with a strong foundation in backend development and programming. Experienced in building applications using Node.js. Eager to apply technical skills to a Backend Developer role.",
+          "skills": ["Node.js", "HTML"],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Developed a notes application utilizing Node.js to save notes for students.",
+                "Implemented backend functionality to manage and store student note data."
+              ]
+            }
+          ]
+        },
+        "shownToUser": {
+          "summary": "Information Technology student with a strong foundation in backend development and programming. Experienced in building applications using Node.js. Eager to apply technical skills to a Backend Developer role.",
+          "skills": ["Node.js", "HTML"],
+          "projects": [
+            {
+              "index": 0,
+              "bullets": [
+                "Developed a notes application utilizing Node.js to save notes for students.",
+                "Implemented backend functionality to manage and store student note data."
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,383 @@
+{
+  "release": {
+    "commit": "3816107d92bc0c39c5098e9a2f097e78e63e579d",
+    "utc": "2026-12-22T13:32:58.809Z",
+    "node": "v24.2.0",
+    "os": "Darwin 25.5.0",
+    "cpu": "Apple M1",
+    "memoryGB": 16
+  },
+  "responseTimes": [
+    {
+      "name": "Log in",
+      "targetMs": 3000,
+      "medianMs": 283.84,
+      "p95Ms": 319.63,
+      "maxMs": 334.62,
+      "passed": true,
+      "ms": [
+        284.89, 281.78, 281.1, 281.48, 282.38, 296.66, 291.44, 284.31, 334.62,
+        319.63, 286.41, 286.37, 288.41, 282.86, 282.42, 295.81, 283.2, 282.26,
+        283.46, 284.2, 283.76, 281.17, 281.97, 282.75, 283.92, 284.67, 290.5,
+        288.08, 282, 280.3
+      ]
+    },
+    {
+      "name": "List 20 resumes",
+      "targetMs": 3000,
+      "medianMs": 2.91,
+      "p95Ms": 4.99,
+      "maxMs": 5.68,
+      "passed": true,
+      "ms": [
+        3.82, 3.26, 3.26, 3.43, 3.23, 2.9, 2.99, 2.75, 2.91, 3.07, 2.82, 2.88,
+        2.79, 2.61, 4.36, 2.99, 2.85, 2.81, 4.99, 3.77, 2.74, 2.77, 3.15, 5.68,
+        2.92, 2.5, 2.45, 2.56, 2.51, 2.69
+      ]
+    },
+    {
+      "name": "Save a resume",
+      "targetMs": 3000,
+      "medianMs": 2.27,
+      "p95Ms": 6.28,
+      "maxMs": 7.17,
+      "passed": true,
+      "ms": [
+        2.87, 6.28, 7.17, 2.75, 2.18, 2.26, 2.2, 2.13, 2.34, 2.24, 2.33, 2.36,
+        2.32, 2.17, 2.17, 2.74, 2.46, 2.16, 2.57, 2.24, 2.3, 2.6, 2.46, 2.07,
+        2.07, 2.13, 2.16, 2.12, 2.29, 2.24
+      ]
+    },
+    {
+      "name": "Score a match",
+      "targetMs": 3000,
+      "medianMs": 3.25,
+      "p95Ms": 3.83,
+      "maxMs": 4.27,
+      "passed": true,
+      "ms": [
+        4.27, 3.46, 3.23, 3.07, 3.44, 3.32, 3.19, 3.12, 3.37, 3.65, 3, 3.55,
+        3.21, 3.16, 3.62, 3.31, 3.15, 3.09, 3.13, 3.29, 3.4, 3.22, 3.15, 3.83,
+        3.28, 3.31, 3.13, 3.06, 3.41, 3
+      ]
+    },
+    {
+      "name": "Create the PDF",
+      "targetMs": 3000,
+      "medianMs": 23.42,
+      "p95Ms": 32.63,
+      "maxMs": 32.63,
+      "passed": true,
+      "ms": [
+        30.47, 25.24, 32.63, 25.41, 26.43, 25.89, 23.1, 27.51, 25.06, 22.37,
+        23.74, 25.47, 21.55, 21.87, 25.83, 21.34, 22.7, 26.17, 21.25, 21.47,
+        27.47, 20.89, 21.05, 32.63, 25.27, 21.23, 21.47, 22.89, 21.1, 21.03
+      ]
+    }
+  ],
+  "signUps": {
+    "rounds": 25,
+    "passed": 25,
+    "results": [
+      {
+        "round": 1,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 2,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 3,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 4,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 5,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 6,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 7,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 8,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 9,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 10,
+        "statuses": [409, 201],
+        "stored": "Client B",
+        "passed": true
+      },
+      {
+        "round": 11,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 12,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 13,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 14,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 15,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 16,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 17,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 18,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 19,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 20,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 21,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 22,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 23,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 24,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      },
+      {
+        "round": 25,
+        "statuses": [201, 409],
+        "stored": "Client A",
+        "passed": true
+      }
+    ]
+  },
+  "repeatedScores": {
+    "runs": 25,
+    "different": 1,
+    "scores": [
+      78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78,
+      78, 78, 78, 78, 78, 78, 78
+    ]
+  },
+  "access": {
+    "ownerRecordUnchanged": true,
+    "passed": true,
+    "results": [
+      {
+        "request": "GET /resumes/:id",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "PUT /resumes/:id",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "PUT /resumes/:id/template",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "PUT /resumes/:id/ai-content",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "DELETE /resumes/:id",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "POST /ai/generate-resume",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "GET /pdf/resume/:id",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "GET /jobs/:id",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "DELETE /jobs/:id",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "POST /jobs/match",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "POST /jobs/tailor",
+        "otherUser": 404,
+        "noLogin": 401
+      },
+      {
+        "request": "POST /jobs/tailored-resume",
+        "otherUser": 404,
+        "noLogin": 401
+      }
+    ]
+  },
+  "scores": [
+    {
+      "version": "Name, email and education only",
+      "atsScore": 16,
+      "scoreBreakdown": {
+        "keywords": 0,
+        "completeness": 10,
+        "relevance": 0,
+        "formatting": 6
+      },
+      "missingKeywords": [
+        "JavaScript",
+        "TypeScript",
+        "HTML",
+        "CSS",
+        "React",
+        "REST API",
+        "Docker",
+        "Git"
+      ]
+    },
+    {
+      "version": "Complete resume for another field",
+      "atsScore": 40,
+      "scoreBreakdown": {
+        "keywords": 0,
+        "completeness": 25,
+        "relevance": 0,
+        "formatting": 15
+      },
+      "missingKeywords": [
+        "JavaScript",
+        "TypeScript",
+        "HTML",
+        "CSS",
+        "React",
+        "REST API",
+        "Docker",
+        "Git"
+      ]
+    },
+    {
+      "version": "Sample resume without projects or experience",
+      "atsScore": 65,
+      "scoreBreakdown": {
+        "keywords": 30,
+        "completeness": 20,
+        "relevance": 6,
+        "formatting": 9
+      },
+      "missingKeywords": ["TypeScript", "Docker"]
+    },
+    {
+      "version": "Sample resume",
+      "atsScore": 78,
+      "scoreBreakdown": {
+        "keywords": 30,
+        "completeness": 25,
+        "relevance": 11,
+        "formatting": 12
+      },
+      "missingKeywords": ["TypeScript", "Docker"]
+    },
+    {
+      "version": "Sample resume of someone who has the missing skills",
+      "atsScore": 99,
+      "scoreBreakdown": {
+        "keywords": 40,
+        "completeness": 25,
+        "relevance": 19,
+        "formatting": 15
+      },
+      "missingKeywords": []
+    }
+  ]
+}
