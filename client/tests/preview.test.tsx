@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { RESUME_COLORS, TEMPLATES } from "../src/api/types";
 import { emptyResume } from "../src/resume/resume-form";
 import { ResumePreview } from "../src/resume/ResumePreview";
 
@@ -59,5 +60,21 @@ describe("resume preview", () => {
     );
     expect(screen.queryByRole("link", { name: /javascript/ })).toBeNull();
     expect(screen.getByText("javascript:alert(1)")).toBeInTheDocument();
+  });
+
+  it("shows the same words in every template and colour", () => {
+    const seen = TEMPLATES.flatMap((template) =>
+      RESUME_COLORS.map((color) => {
+        const view = render(<ResumePreview resume={{ ...resume, template, color }} />);
+        const article = screen.getByRole("article");
+        // Templates put different marks between skills.
+        const words = article.textContent.replace(/[\s,•]+/g, "");
+        const look = `${article.className} ${article.style.getPropertyValue("--accent")}`;
+        view.unmount();
+        return { words, look };
+      }),
+    );
+    expect(new Set(seen.map((item) => item.words)).size).toBe(1);
+    expect(new Set(seen.map((item) => item.look)).size).toBe(18);
   });
 });

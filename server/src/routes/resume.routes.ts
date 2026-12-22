@@ -3,7 +3,7 @@ import * as resumeController from "../controllers/resume.controller.js";
 import { authenticateUser } from "../middlewares/auth.js";
 import { validateBody, validateParams } from "../middlewares/validate.js";
 import { aiContentSchema } from "../validators/ai.validator.js";
-import { resumeIdParams, resumeSchema } from "../validators/resume.validator.js";
+import { resumeIdParams, resumeSchema, templateSchema } from "../validators/resume.validator.js";
 
 /** Resume profiles (FR003). Every route is private and works only on the user's own resumes. */
 export function createResumeRouter() {
@@ -20,6 +20,12 @@ export function createResumeRouter() {
     resumeController.updateResume,
   );
   router.delete("/:id", validateParams(resumeIdParams), resumeController.deleteResume);
+  router.put(
+    "/:id/template",
+    validateParams(resumeIdParams),
+    validateBody(templateSchema),
+    resumeController.saveTemplate,
+  );
   // The generated content after the user's review and edits (FR005).
   router.put(
     "/:id/ai-content",

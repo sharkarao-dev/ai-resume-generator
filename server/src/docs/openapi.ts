@@ -7,7 +7,7 @@ import {
   tailoredResumeSchema,
   tailorJobSchema,
 } from "../validators/job.validator.js";
-import { resumeSchema } from "../validators/resume.validator.js";
+import { resumeSchema, templateSchema } from "../validators/resume.validator.js";
 
 /**
  * The API's OpenAPI 3.1 description, served by Swagger UI at /api/docs.
@@ -120,6 +120,8 @@ const resume = {
   required: [
     "id",
     "title",
+    "template",
+    "color",
     "personalInfo",
     "education",
     "experience",
@@ -607,6 +609,7 @@ export function buildOpenApiDocument() {
         GeneratedContent: generatedContent,
         GenerationResult: generationResult,
         EntryBullets: entryBullets,
+        TemplateRequest: jsonSchema(templateSchema),
         AiContentRequest: jsonSchema(aiContentSchema),
         SavedEntryBullets: savedEntryBullets,
         AnalyzeJobRequest: jsonSchema(analyzeJobSchema),
@@ -805,6 +808,33 @@ export function buildOpenApiDocument() {
           responses: {
             200: ok("Resume deleted", emptyObject, "Resume deleted"),
             400: invalidResumeId,
+            401: unauthorized,
+            404: resumeNotFound,
+          },
+        },
+      },
+      "/api/resumes/{id}/template": {
+        parameters: [resumeIdParameter],
+        put: {
+          tags: ["Resumes"],
+          summary: "Choose the resume's template and color (FR009)",
+          operationId: "saveTemplate",
+          description:
+            "Changes how the PDF looks and nothing else. Every template is one column with " +
+            "standard headings and real text, which applicant tracking systems can read.",
+          security: bearer,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: ref("TemplateRequest"),
+                example: { template: "modern", color: "navy" },
+              },
+            },
+          },
+          responses: {
+            200: resumeResponse("Template saved", "Template saved"),
+            400: validationError,
             401: unauthorized,
             404: resumeNotFound,
           },

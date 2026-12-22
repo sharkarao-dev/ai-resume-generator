@@ -2,16 +2,17 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { errorMessage } from "../api/client";
 import { pdfApi, resumeApi } from "../api/endpoints";
-import type { PdfContent, Resume } from "../api/types";
+import type { PdfContent, Resume, ResumeLook } from "../api/types";
 import { Button, ButtonLink, DownloadLink } from "../components/Button";
 import { Alert, PageLoading, PanelLoading } from "../components/Feedback";
 import { PageHeader } from "../components/Page";
 import { FormSection } from "../resume/EntryList";
+import { TemplatePicker } from "../resume/TemplatePicker";
 import { closeSnack, showError } from "../snackbar";
 
-/** A PDF, or that it could not be made, for one content choice. */
-type PdfResult =
-  { content: PdfContent; url: string; fileName: string } | { content: PdfContent; failed: true };
+/** A PDF, or that it could not be made, for one choice of content and look. */
+type PdfResult = { content: PdfContent } & ResumeLook &
+  ({ url: string; fileName: string } | { failed: true });
 
 /** Shows the resume's PDF and offers it for download (FR009, UC006). */
 export function ExportPage() {
@@ -21,6 +22,8 @@ export function ExportPage() {
   const [content, setContent] = useState<PdfContent>("ai");
   const [result, setResult] = useState<PdfResult>();
   const [attempt, setAttempt] = useState(0);
+  // The look being saved. The PDF is made from the saved one.
+  const [savingLook, setSavingLook] = useState<ResumeLook>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,28 +42,30 @@ export function ExportPage() {
   }, [id]);
 
   const ready = resume?.completeness.isComplete === true;
+  const template = resume?.template;
+  const color = resume?.color;
 
   // The PDF is made by the server, so the preview is exactly the file that is downloaded.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !template || !color) return;
     const controller = new AbortController();
     let url: string | undefined;
     pdfApi
       .resume(id, content, controller.signal)
       .then(({ blob, fileName }) => {
         url = URL.createObjectURL(blob);
-        setResult({ content, url, fileName });
+        setResult({ content, template, color, url, fileName });
       })
       .catch((failure: unknown) => {
         if (controller.signal.aborted) return;
-        setResult({ content, failed: true });
+        setResult({ content, template, color, failed: true });
         showError(failure);
       });
     return () => {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id, content, ready, attempt]);
+  }, [id, content, template, color, ready, attempt]);
 
   if (loadError) return <Alert tone="error" title={loadError} />;
   if (!resume) return <PageLoading />;
@@ -80,10 +85,31 @@ export function ExportPage() {
   }
 
   const hasAi = resume.aiGeneratedContent !== null;
-  // A result for the other content choice is old: the new one is still being made.
-  const current = result?.content === content ? result : undefined;
+  // A result for another choice is old: the new one is still being made.
+  const current =
+    result?.content === content &&
+    result.template === template &&
+    result.color === color &&
+    !savingLook
+      ? result
+      : undefined;
   const pdf = current && "url" in current ? current : undefined;
   const failed = current !== undefined && !pdf;
+
+  const chooseLook = async (look: ResumeLook) => {
+    // One at a time, so the last one chosen is the one saved.
+    if (savingLook) return;
+    setSavingLook(look);
+    closeSnack();
+    try {
+      const { data } = await resumeApi.saveTemplate(id, look);
+      setResume(data.resume);
+    } catch (failure) {
+      showError(failure);
+    } finally {
+      setSavingLook(undefined);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -100,11 +126,20 @@ export function ExportPage() {
           </>
         }
       >
-        <p>{resume.title}. A plain one-column layout that applicant tracking systems can read.</p>
+        <p>
+          {resume.title}. Every template keeps your sections in one column of real text, which
+          applicant tracking systems can read.
+        </p>
       </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         <div className="space-y-6">
+          <FormSection title="Template" description="Saved with your resume.">
+            <TemplatePicker
+              value={savingLook ?? resume}
+              onChange={(look) => void chooseLook(look)}
+            />
+          </FormSection>
           <FormSection title="Content">
             {hasAi ? (
               <fieldset className="space-y-2">

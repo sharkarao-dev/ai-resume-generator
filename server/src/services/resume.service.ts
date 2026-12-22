@@ -3,7 +3,7 @@ import { env } from "../config/env.js";
 import { Resume, type ResumeDocument } from "../models/resume.model.js";
 import { ConflictError, NotFoundError, ValidationError } from "../utils/errors.js";
 import type { AiContentInput } from "../validators/ai.validator.js";
-import type { ResumeInput } from "../validators/resume.validator.js";
+import type { ResumeInput, TemplateInput } from "../validators/resume.validator.js";
 import {
   aiContentProblems,
   reconcileAiContent,
@@ -108,6 +108,14 @@ export async function updateResume(userId: string, resumeId: string, input: Resu
     resume.aiGeneratedContent as Partial<StoredAiContent> | null,
     resume,
   );
+  await resume.save();
+  return toResumeResponse(resume);
+}
+
+/** Changes only how the resume looks, so it cannot overwrite edits made elsewhere. */
+export async function saveTemplate(userId: string, resumeId: string, look: TemplateInput) {
+  const resume = await findOwnedResume(userId, resumeId);
+  resume.set({ template: look.template, color: look.color });
   await resume.save();
   return toResumeResponse(resume);
 }

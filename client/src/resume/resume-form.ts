@@ -27,6 +27,8 @@ export const LIMITS = {
 export function emptyResume(): ResumeInput {
   return {
     title: "My resume",
+    template: "classic",
+    color: "charcoal",
     personalInfo: { links: [] },
     education: [],
     experience: [],
@@ -41,6 +43,8 @@ export function emptyResume(): ResumeInput {
 export function toInput(resume: Resume): ResumeInput {
   return {
     title: resume.title,
+    template: resume.template,
+    color: resume.color,
     personalInfo: { ...resume.personalInfo, links: resume.personalInfo.links ?? [] },
     education: resume.education,
     experience: resume.experience,

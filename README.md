@@ -52,8 +52,9 @@ The web app covers accounts, the resume builder, AI writing, job matching and PD
 - **Resume builder.** One page for personal details and links, education, experience,
   projects, skills, certifications and languages. Entries can be added, reordered and
   removed. A checklist shows what is still needed before AI writing and PDF export, and a
-  preview shows the resume as the PDF lays it out. Drafts can be saved at any time, and the
-  page asks before leaving with unsaved changes. On phones, the form and preview are tabs.
+  preview shows the resume as the PDF lays it out, in one of three templates
+  (Classic, Modern or Compact) and six colours. Drafts can be saved at any time, and the page
+  asks before leaving with unsaved changes. On phones, the form and preview are tabs.
 - **AI writing.** Generate a summary, a skill order and bullet points, optionally for a
   target role. Everything can be edited, reordered or regenerated one section at a time
   before it is saved to the resume, and the preview shows the edits. Content made in demo
@@ -68,7 +69,8 @@ The web app covers accounts, the resume builder, AI writing, job matching and PD
   same resume; nothing is saved until you save it. A new resume leaves the original as it was,
   so one resume can be tailored for many jobs, and the dashboard shows which job each is for.
 - **PDF export.** Shows the PDF the server makes and offers the same file for download,
-  either with the saved AI content or with the profile only.
+  either with the saved AI content or with the profile only. The template and colour can be
+  changed here too, and are saved with the resume.
 
 The login token is kept in `sessionStorage`, so it lasts until the browser tab is closed and
 is not shared with other tabs. When the server rejects it, the app clears it and asks the
@@ -127,9 +129,12 @@ Each user can keep `JOB_ANALYSES_PER_USER_MAX` analyses.
 ## PDF export
 
 `GET /api/pdf/resume/:id` downloads a complete resume as a PDF (FR009), built on the server
-with pdfmake. The layout is one column with standard headings (Summary, Skills, Experience,
-Projects, Education, Certifications, Languages) and real, selectable text, which applicant
-tracking systems read reliably. Saved AI content replaces the profile's summary, skills and
+with pdfmake. The resume's `template` (`classic`, `modern` or `compact`) sets the layout and
+its `color` (`charcoal`, `green`, `navy`, `burgundy`, `purple` or `teal`) the accent, but
+neither changes the words or the order of the sections. In every template the sections are one
+column with standard headings (Summary, Skills, Experience, Projects, Education,
+Certifications, Languages) and real, selectable text, which applicant tracking systems read
+reliably. Saved AI content replaces the profile's summary, skills and
 bullet points where there is some; `?content=profile` leaves it out. A section heading or an
 entry's title never ends a page. Each user can download `PDF_RATE_LIMIT_MAX` PDFs per
 `PDF_RATE_LIMIT_WINDOW_MINUTES`.
@@ -207,6 +212,7 @@ browser (jsdom) with the API replaced by fixed answers, so they need no server.
 | GET | `/api/resumes/:id` | Get one of the user's resumes | Private |
 | PUT | `/api/resumes/:id` | Replace one of the user's resume profiles | Private |
 | DELETE | `/api/resumes/:id` | Delete one of the user's resumes | Private |
+| PUT | `/api/resumes/:id/template` | Choose the resume's template and colour | Private |
 | PUT | `/api/resumes/:id/ai-content` | Save AI content after the user has reviewed and edited it (FR005) | Private |
 | POST | `/api/ai/generate-resume` | Generate a summary, skill order and bullet points for review (FR004) | Private |
 | POST | `/api/jobs/analyze` | Analyse a job description and save its requirements (FR006) | Private |

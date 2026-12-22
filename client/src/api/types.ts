@@ -70,8 +70,21 @@ export interface Language {
   proficiency?: Proficiency;
 }
 
+/** How the PDF looks. Classic is the default. */
+export const TEMPLATES = ["classic", "modern", "compact"] as const;
+export type ResumeTemplate = (typeof TEMPLATES)[number];
+
+/** The accent colour. Charcoal is the default. */
+export const RESUME_COLORS = ["charcoal", "green", "navy", "burgundy", "purple", "teal"] as const;
+export type ResumeColor = (typeof RESUME_COLORS)[number];
+
+export interface ResumeLook {
+  template: ResumeTemplate;
+  color: ResumeColor;
+}
+
 /** What the builder sends: the whole profile (PUT replaces it). */
-export interface ResumeInput {
+export interface ResumeInput extends ResumeLook {
   title: string;
   personalInfo: PersonalInfo;
   education: Education[];

@@ -77,10 +77,65 @@ describe("PDF export (FR009)", () => {
     renderApp(path, { loggedIn: true });
 
     await screen.findByRole("link", { name: "Download PDF" });
-    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("radio", { name: /Profile only/ })).toBeNull();
     expect(calls.find((call) => call.path.startsWith("/api/pdf"))?.url).toBe(
       `/api/pdf/resume/${resumeId}?content=profile`,
     );
+  });
+
+  it("saves the chosen template and makes the PDF again", async () => {
+    const calls = mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({ resume: savedResume() }),
+      [`PUT /api/resumes/${resumeId}/template`]: (call) => {
+        return ok({ resume: savedResume(call.body as object) });
+      },
+      [pdfPath]: pdf,
+    });
+    const { user: person } = renderApp(path, { loggedIn: true });
+
+    await screen.findByRole("link", { name: "Download PDF" });
+    expect(screen.getByRole("radio", { name: /Classic/ })).toBeChecked();
+    await person.click(screen.getByRole("radio", { name: /Modern/ }));
+
+    await waitFor(() => {
+      expect(calls.filter((call) => call.path.startsWith("/api/pdf"))).toHaveLength(2);
+    });
+    // Saved first, because the server makes the PDF from the saved template.
+    const order = calls.slice(-2).map((call) => call.method);
+    expect(order).toEqual(["PUT", "GET"]);
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
+      template: "modern",
+      color: "charcoal",
+    });
+    expect(await screen.findByRole("link", { name: "Download PDF" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Modern/ })).toBeChecked();
+
+    // A new colour keeps the template, and makes the PDF again too.
+    await person.click(screen.getByRole("radio", { name: "Navy" }));
+    await waitFor(() => {
+      expect(calls.filter((call) => call.path.startsWith("/api/pdf"))).toHaveLength(3);
+    });
+    expect(calls.filter((call) => call.method === "PUT").at(-1)?.body).toEqual({
+      template: "modern",
+      color: "navy",
+    });
+  });
+
+  it("goes back to the saved template when a new one cannot be saved", async () => {
+    mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({ resume: savedResume() }),
+      [`PUT /api/resumes/${resumeId}/template`]: fail(500, "Server problem"),
+      [pdfPath]: pdf,
+    });
+    const { user: person } = renderApp(path, { loggedIn: true });
+    await screen.findByRole("link", { name: "Download PDF" });
+    await person.click(screen.getByRole("radio", { name: /Compact/ }));
+
+    expect(await screen.findByText("Server problem")).toBeVisible();
+    expect(screen.getByRole("radio", { name: /Classic/ })).toBeChecked();
+    expect(screen.getByRole("link", { name: "Download PDF" })).toBeInTheDocument();
   });
 
   it("asks for a complete resume and does not request a PDF", async () => {

@@ -128,6 +128,36 @@ describe("resume builder (FR003, FR005)", () => {
     expect(sent.experience.map((job) => job.jobTitle)).toEqual(["Second"]);
   });
 
+  it("shows the chosen template and colour in the preview and saves them", async () => {
+    const calls = mockApi({
+      ...loggedIn,
+      [`GET /api/resumes/${resumeId}`]: ok({
+        resume: savedResume({ template: "compact", color: "teal" }),
+      }),
+      [`PUT /api/resumes/${resumeId}`]: (call) => ok({ resume: savedResume(call.body as object) }),
+    });
+    const { user: person } = renderApp(`/resumes/${resumeId}/edit`, { loggedIn: true });
+
+    expect(await screen.findByRole("radio", { name: /Compact/ })).toBeChecked();
+    const before = screen.getByRole("article", { name: "Resume preview" }).className;
+    expect(screen.getByRole("radio", { name: "Teal" })).toBeChecked();
+    await person.click(screen.getByRole("radio", { name: /Modern/ }));
+    // A new template keeps the colour.
+    expect(screen.getByRole("radio", { name: "Teal" })).toBeChecked();
+    await person.click(screen.getByRole("radio", { name: "Burgundy" }));
+    expect(screen.getByRole("article", { name: "Resume preview" })).toHaveStyle({
+      "--accent": "#7a1f3d",
+    });
+    expect(screen.getByRole("article", { name: "Resume preview" }).className).not.toBe(before);
+    await person.click(screen.getByRole("button", { name: "Save resume" }));
+
+    await screen.findByText("Resume saved.");
+    expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({
+      template: "modern",
+      color: "burgundy",
+    });
+  });
+
   it("says when a resume cannot be found", async () => {
     mockApi({ ...loggedIn, [`GET /api/resumes/${resumeId}`]: fail(404, "Resume not found") });
     renderApp(`/resumes/${resumeId}/edit`, { loggedIn: true });

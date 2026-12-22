@@ -1,4 +1,5 @@
 import { model, Schema, type HydratedDocument, type InferSchemaType } from "mongoose";
+import { RESUME_COLORS, RESUME_TEMPLATES } from "../validators/resume.validator.js";
 
 // Request bodies are fully checked by validators/resume.validator.ts before they reach the
 // database. This schema describes the stored shape and keeps unknown fields out.
@@ -55,6 +56,9 @@ const resumeSchema = new Schema(
     // Every query includes the owner, so users only ever reach their own resumes (NFR004).
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     title: { type: String, required: true },
+    // Resumes saved before templates existed have none stored, and read as classic in charcoal.
+    template: { type: String, enum: RESUME_TEMPLATES, default: "classic" },
+    color: { type: String, enum: RESUME_COLORS, default: "charcoal" },
     personalInfo: {
       fullName: String,
       headline: String,

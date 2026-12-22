@@ -7,7 +7,9 @@ import {
   descriptionLines,
   formatMonth,
   type PdfResume,
+  skillRows,
 } from "../src/services/resume-pdf.layout.js";
+import { RESUME_COLORS, RESUME_TEMPLATES } from "../src/validators/resume.validator.js";
 import { pdfPages, pdfText } from "./pdf-text.js";
 
 const resume: PdfResume = {
@@ -104,7 +106,7 @@ describe("PDF layout helpers", () => {
       null,
     );
     const contact = JSON.stringify(definition.content[1]);
-    expect(contact).toContain('{"text":"javascript:alert(1)","style":"link"}');
+    expect(contact).toContain('{"text":"javascript:alert(1)","style":"contactLink"}');
     expect(contact).toContain('"link":"https://example.com"');
   });
 
@@ -118,21 +120,30 @@ describe("PDF layout helpers", () => {
 });
 
 describe("resume PDF (FR009)", () => {
-  it("contains every section as text, in the standard order", async () => {
-    const text = await pdfText(await renderResumePdf(resume, null));
+  it.each(RESUME_TEMPLATES)("%s has every section as text, in order", async (template) => {
+    const text = await pdfText(await renderResumePdf({ ...resume, template }, null));
 
-    const order = ["Ayesha Khan", "SUMMARY", "SKILLS", "EXPERIENCE", "PROJECTS", "EDUCATION"];
-    const positions = [...order, "CERTIFICATIONS", "LANGUAGES"].map((part) => text.indexOf(part));
+    expect(text.startsWith("Ayesha Khan")).toBe(true);
+    const positions = [
+      "Summary",
+      "Skills",
+      "Experience",
+      "Projects",
+      "Education",
+      "Certifications",
+      "Languages",
+    ].map((title) => text.search(new RegExp(`^${title}$`, "im")));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
 
+    // Templates put different marks between skills.
+    expect(text).toMatch(/JavaScript\W+React\W+Git/);
     for (const part of [
       "Frontend Developer",
       "ayesha@example.com",
       "+92 300 1234567",
       "https://github.com/example",
       "Student who builds web apps.",
-      "JavaScript, React, Git",
       "Web Intern",
       "Jun 2025 – Present",
       "Built React components",
@@ -162,6 +173,58 @@ describe("resume PDF (FR009)", () => {
     expect(text).toContain("Taught maths.");
   });
 
+  it("uses classic in charcoal when no look is stored", () => {
+    expect(buildResumePdf(resume, null)).toEqual(
+      buildResumePdf({ ...resume, template: "classic", color: "charcoal" }, null),
+    );
+  });
+
+  it.each(RESUME_TEMPLATES)("%s has the same words in every colour", async (template) => {
+    const styles = new Set<string>();
+    const texts = new Set<string>();
+    for (const color of RESUME_COLORS) {
+      styles.add(JSON.stringify(buildResumePdf({ ...resume, template, color }, null).styles));
+      texts.add(await pdfText(await renderResumePdf({ ...resume, template, color }, null)));
+    }
+    expect(styles.size).toBe(RESUME_COLORS.length);
+    expect(texts.size).toBe(1);
+  });
+
+  it("starts a new row of skills when one is full", () => {
+    const skills = ["React", "Node.js", "MongoDB", "x".repeat(80), "Git"];
+    const rows = skillRows(skills, 150, 10);
+    expect(rows).toEqual([["React", "Node.js"], ["MongoDB"], ["x".repeat(80)], ["Git"]]);
+  });
+
+  it.each(RESUME_TEMPLATES)("%s prints long skills and links in full", async (template) => {
+    const skills = Array.from({ length: 50 }, (_, i) => `Wide WWWW skill ${String(i)}`);
+    const url = `https://example.com/${"portfolio-".repeat(27)}`;
+    const text = await pdfText(
+      await renderResumePdf(
+        {
+          ...resume,
+          template,
+          skills,
+          personalInfo: { ...resume.personalInfo, links: [{ label: "Site", url }] },
+        },
+        null,
+      ),
+    );
+    for (const skill of skills) expect(text.replace(/\s+/g, " ")).toContain(skill);
+    expect(text.replace(/\s+/g, "")).toContain(url);
+  });
+
+  it("fits more on a page with compact", async () => {
+    const long: PdfResume = {
+      ...resume,
+      experience: Array.from({ length: 11 }, () => resume.experience?.[0] ?? {}),
+    };
+    const pages = async (template: "classic" | "compact") =>
+      (await pdfPages(await renderResumePdf({ ...long, template }, null))).length;
+    expect(await pages("classic")).toBe(2);
+    expect(await pages("compact")).toBe(1);
+  });
+
   it("leaves out sections the resume does not have", async () => {
     const text = await pdfText(
       await renderResumePdf(
@@ -179,11 +242,12 @@ describe("resume PDF (FR009)", () => {
     }
   });
 
-  it("never ends a page with a heading or an entry title", async () => {
+  it.each(RESUME_TEMPLATES)("%s never ends a page with a heading or title", async (template) => {
     // Entries of one title and one line each, after a summary of growing length, so that in
     // some of these layouts a page would otherwise end between a title and its line.
     for (let lines = 0; lines < 8; lines++) {
       const shifted: PdfResume = {
+        template,
         personalInfo: { fullName: "A", summary: "Summary line. ".repeat(12 * lines) },
         experience: Array.from({ length: 70 }, (_, i) => ({
           jobTitle: `Job ${String(i)}`,

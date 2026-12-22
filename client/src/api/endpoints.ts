@@ -8,6 +8,7 @@ import type {
   PdfContent,
   Resume,
   ResumeInput,
+  ResumeLook,
   ResumeSummary,
   Session,
   TailoredContent,
@@ -33,6 +34,8 @@ export const resumeApi = {
   update: (id: string, input: ResumeInput) =>
     api<{ resume: Resume }>(resumePath(id), { method: "PUT", body: input }),
   remove: (id: string) => api<Record<string, never>>(resumePath(id), { method: "DELETE" }),
+  saveTemplate: (id: string, look: ResumeLook) =>
+    api<{ resume: Resume }>(`${resumePath(id)}/template`, { method: "PUT", body: look }),
   saveAiContent: (id: string, input: AiContentInput) =>
     api<{ resume: Resume }>(`${resumePath(id)}/ai-content`, { method: "PUT", body: input }),
 };
