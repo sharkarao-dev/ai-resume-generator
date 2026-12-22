@@ -1,14 +1,32 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { errorMessage } from "../api/client";
 import { useAuth } from "../auth/auth-context";
+import { ThemeSwitch } from "./ThemeSwitch";
+import { ButtonLink } from "./Button";
 
-function Logo() {
+/** The R's leg is the road that runs through the design. */
+function Logo({ nameOnPhones = false }: { nameOnPhones?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2 font-semibold text-slate-900">
-      <img src="/favicon.svg" alt="" className="size-7" />
-      {/* On phones only the icon shows; screen readers still hear the name. */}
-      <span className="sr-only sm:not-sr-only">AI Resume Builder</span>
+    <Link
+      to="/"
+      className="flex shrink-0 items-center gap-2.5 text-2xl leading-none font-bold text-brand-600"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 64 64"
+        className="size-10"
+        fill="none"
+        strokeWidth="9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect width="64" height="64" rx="16" className="fill-logo" />
+        <path stroke="#fff" d="M18 50V15H31A11.5 11.5 0 0 1 31 38H18" />
+        <path className="stroke-route" d="M29 38C39 38 38 50 52 50" />
+      </svg>
+      {/* Where there is no room for the name, screen readers still hear it. */}
+      <span className={nameOnPhones ? "" : "sr-only sm:not-sr-only"}>Resuway</span>
     </Link>
   );
 }
@@ -28,26 +46,26 @@ function AccountMenu() {
         onClick={() => {
           setOpen(!open);
         }}
-        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-100"
+        className="flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-2 font-semibold hover:bg-current/10"
       >
         <span
           aria-hidden="true"
-          className="flex size-7 items-center justify-center rounded-full bg-indigo-100 font-medium text-indigo-800"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-on-accent"
         >
           {user.name.charAt(0).toUpperCase()}
         </span>
-        <span className="hidden max-w-40 truncate sm:inline">{user.name}</span>
+        <span className="hidden max-w-36 truncate sm:inline">{user.name}</span>
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-20 mt-2 w-64 rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+          className="absolute right-0 z-20 mt-2 w-64 rounded-2xl bg-white p-1.5 font-medium text-ink shadow-xl"
         >
-          <p className="truncate px-3 py-2 text-xs text-slate-500">{user.email}</p>
+          <p className="truncate px-3 py-2 text-sm font-normal text-slate-600">{user.email}</p>
           <button
             type="button"
             role="menuitem"
-            className="block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-slate-100"
+            className="block min-h-11 w-full rounded-xl px-3 text-left hover:bg-brand-50"
             onClick={async () => {
               // Leave the private page first, or its guard would send the user to log in.
               await navigate("/");
@@ -59,7 +77,7 @@ function AccountMenu() {
           <button
             type="button"
             role="menuitem"
-            className="block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-slate-100"
+            className="block min-h-11 w-full rounded-xl px-3 text-left hover:bg-brand-50"
             onClick={async () => {
               try {
                 await logoutEverywhere();
@@ -73,7 +91,7 @@ function AccountMenu() {
             Log out on all devices
           </button>
           {error && (
-            <p role="alert" className="px-3 py-2 text-xs text-red-700">
+            <p role="alert" className="px-3 py-2 text-sm text-red-700">
               {error}
             </p>
           )}
@@ -83,62 +101,104 @@ function AccountMenu() {
   );
 }
 
-export function Layout() {
+const pages = [
+  { to: "/dashboard", name: "Dashboard" },
+  { to: "/jobs", name: "Job matches" },
+];
+
+function SkipLink() {
+  return (
+    <a
+      href="#main"
+      className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-30 focus:rounded-full focus:bg-white focus:px-4 focus:py-2"
+    >
+      Skip to content
+    </a>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="px-4 py-8 text-center text-sm text-slate-600">
+      Resuway · AI-Powered Resume Builder &amp; Job Matching System · BSIT Final Year Project
+    </footer>
+  );
+}
+
+/** Pages for visitors: a plain bar at the top. */
+function PublicLayout({ home }: { home: boolean }) {
   const { status } = useAuth();
   return (
-    <div className="flex min-h-screen flex-col">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:rounded focus:bg-white focus:px-3 focus:py-2"
-      >
-        Skip to content
-      </a>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+    <div className="flex min-h-dvh flex-col">
+      <SkipLink />
+      <header className={home ? "bg-scene" : ""}>
+        <div className="flex h-20 items-center justify-between gap-4 px-4 lg:px-8">
           <Logo />
-          <nav className="flex items-center gap-1 text-sm whitespace-nowrap" aria-label="Main">
+          <nav className="flex items-center gap-1 whitespace-nowrap" aria-label="Main">
+            <ThemeSwitch />
             {status === "user" ? (
-              <>
-                <NavLink
-                  to="/dashboard"
-                  className={({ isActive }) =>
-                    `rounded-lg px-3 py-2 ${isActive ? "bg-slate-100 font-medium" : "hover:bg-slate-100"}`
-                  }
-                >
-                  Dashboard
-                </NavLink>
-                <NavLink
-                  to="/jobs"
-                  className={({ isActive }) =>
-                    `rounded-lg px-3 py-2 ${isActive ? "bg-slate-100 font-medium" : "hover:bg-slate-100"}`
-                  }
-                >
-                  Job matches
-                </NavLink>
-                <AccountMenu />
-              </>
+              <ButtonLink to="/dashboard">Dashboard</ButtonLink>
             ) : (
               <>
-                <Link to="/login" className="rounded-lg px-3 py-2 hover:bg-slate-100">
+                <ButtonLink to="/login" variant="ghost">
                   Log in
-                </Link>
-                <Link
-                  to="/register"
-                  className="rounded-lg bg-indigo-600 px-3 py-2 font-medium text-white hover:bg-indigo-700"
-                >
-                  Sign up
-                </Link>
+                </ButtonLink>
+                <ButtonLink to="/register">Sign up</ButtonLink>
               </>
             )}
           </nav>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main
+        id="main"
+        className={home ? "w-full flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 pt-8 sm:px-6"}
+      >
         <Outlet />
       </main>
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        AI-Powered Resume Builder &amp; Job Matching System · BSIT Final Year Project
-      </footer>
+      <Footer />
     </div>
   );
+}
+
+/** Pages for logged-in users. */
+function AppLayout() {
+  return (
+    <div className="flex min-h-dvh flex-col max-lg:pb-24">
+      <SkipLink />
+      <header className="flex items-center justify-between px-4 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+        <Logo nameOnPhones />
+        {/* A floating bar at the top on wide screens, tabs at the bottom on phones. */}
+        <nav
+          className="on-brand flex items-center gap-1 rounded-full bg-panel p-1.5 whitespace-nowrap text-on-panel shadow-[0_10px_30px_#0c241940] max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-20"
+          aria-label="Main"
+        >
+          {pages.map((page) => (
+            <NavLink
+              key={page.to}
+              to={page.to}
+              className={({ isActive }) =>
+                `flex min-h-12 items-center justify-center rounded-full px-6 font-semibold max-lg:flex-1 max-lg:px-3 ${isActive ? "bg-accent text-on-accent" : "hover:bg-panel-strong"}`
+              }
+            >
+              {page.name}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="flex items-center gap-1 lg:justify-self-end">
+          <ThemeSwitch />
+          <AccountMenu />
+        </div>
+      </header>
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8 lg:py-10">
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+export function Layout() {
+  const { status } = useAuth();
+  const isHome = useLocation().pathname === "/";
+  return status === "user" && !isHome ? <AppLayout /> : <PublicLayout home={isHome} />;
 }
